@@ -48,6 +48,16 @@ public struct LayoutDRCService {
                 case .geometryOperationFailed:
                     return LayoutDRCResult(diagnostics: [geometryOperationDiagnostic(error)])
                 }
+            } catch let error as LayoutConductorCaptureError {
+                if geometryMode == .exactOnly,
+                   case .decompositionFailed(.unsupportedNonManhattanGeometry) = error {
+                    return LayoutDRCResult(diagnostics: [LayoutDRCDiagnostic(
+                        code: "drc.unsupported_exact_geometry", severity: .error,
+                        message: "Exact-only DRC cannot evaluate non-rectilinear polygon geometry: \(error)",
+                        suggestedActions: ["convert_geometry_to_exact_supported_polygon",
+                            "run_with_an_exact_geometry_kernel", "inspect_shape_geometry"])])
+                }
+                return LayoutDRCResult(diagnostics: [geometryOperationDiagnostic(error)])
             } catch {
                 return LayoutDRCResult(diagnostics: [geometryOperationDiagnostic(error)])
             }
