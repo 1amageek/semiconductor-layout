@@ -310,3 +310,19 @@ MaskDataFormatConverter, with no new projection mode or embedding scheme.
 Recognized source-bound terminal TEXT is represented by LayoutPin source records,
 not a duplicate free label. Export reconciles those records with the checked
 terminal facts, preserving all remaining records and their order/attributes.
+
+### Source-bound port integer authority
+Standard port export admits source rectangle origin and span independently by
+exact integer-DBU reconstruction. Its endpoints and center are computed with
+Int64 arithmetic and checked Int32 bounds; center +/- half-size floating
+recomputation is not source authority. Pin position and size must equal the
+source integer center and spans divided once by DBU. Polygon source points must
+likewise reconstruct their original DBU values exactly. Imported paired TEXT
+compares to the integer center directly and restores that same center/span.
+
+This preserves valid negative/near-zero/large-center source geometry without
+widening epsilon, translating fixtures or changing caller-chosen units. Actual
+off-grid operands, pin/metal disagreement and range/center failures remain typed
+refusals before output publication. `SourcePortGridPreservationTests` owns actual
+DEF -> GDS bytes -> reimport evidence and atomic invalid-edit refusals. Generic
+coordinate quantization and existing GDS/raw-property projections are unchanged.

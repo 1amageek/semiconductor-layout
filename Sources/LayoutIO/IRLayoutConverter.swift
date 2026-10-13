@@ -709,31 +709,30 @@ public struct IRLayoutConverter: Sendable {
             }
             guard matches.count == 1, let index = matches.first,
                   case .boundary(var boundary) = elements[index], viaDefinitionID(from: boundary.properties) == nil,
-                  let rect = sourcePortRectangle(boundary.points, dbu: dbu) else {
+                  let rect = SourcePortRectangle(points: boundary.points) else {
                 throw LayoutIOError.unsupportedSourcePin("Terminal '\(name)' requires one exact rectangular source BOUNDARY")
             }
-            let sourcePoints: [LayoutPoint]
             switch shape.geometry {
             case .rect(let value):
-                sourcePoints = [.init(x: value.minX, y: value.minY), .init(x: value.maxX, y: value.maxY)]
-            case .polygon(let value): sourcePoints = value.points
+                _ = try SourcePortRectangle(rect: value, dbu: dbu)
+            case .polygon(let value):
+                for point in value.points {
+                    for coordinate in [point.x, point.y] {
+                        guard coordinate.isFinite,
+                              let candidate = Int32(exactly: (coordinate * dbu).rounded()),
+                              Double(candidate) / dbu == coordinate else {
+                            throw LayoutIOError.unsupportedSourcePin("Source terminal polygon is off-grid or overflowing")
+                        }
+                    }
+                }
             case .path:
                 throw LayoutIOError.unsupportedSourcePin("Terminal '\(name)' does not have a rectangular source boundary")
             }
-            for point in sourcePoints { try requireSourcePortGrid(point, dbu: dbu) }
-            try requireSourcePortGrid(pin.position, dbu: dbu)
-            try requireSourcePortGrid(.init(x: pin.position.x - pin.size.width / 2,
-                y: pin.position.y - pin.size.height / 2), dbu: dbu)
-            try requireSourcePortGrid(.init(x: pin.position.x + pin.size.width / 2,
-                y: pin.position.y + pin.size.height / 2), dbu: dbu)
-            let center = try micronToDBU(pin.position, dbu: dbu, context: "source terminal center")
-            let pinBounds = try rectBoundaryPoints(.init(origin: .init(x: pin.position.x - pin.size.width / 2,
-                y: pin.position.y - pin.size.height / 2), size: pin.size), dbu: dbu, context: "source terminal bounds")
-            guard sourcePortRectangle(pinBounds, dbu: dbu) == rect,
-                  try micronToDBU(rect.center, dbu: dbu, context: "source metal center") == center,
+            guard pin.position == rect.layoutCenter(dbu: dbu), pin.size == rect.layoutSize(dbu: dbu),
                   shape.properties[Self.defRouteNetNamePropertyName].map({ $0 == net.name }) ?? true else {
                 throw LayoutIOError.unsupportedSourcePin("Terminal '\(name)' disagrees with its source geometry or net")
             }
+            let center = rect.center
             var metadata = ["def.pin.id": pin.id.uuidString, "def.pin.name": name,
                 "def.pin.netName": net.name, "def.pin.role": pin.role.rawValue]
             if let direction = pin.direction { metadata["def.pin.direction"] = direction.rawValue }
@@ -781,7 +780,7 @@ public struct IRLayoutConverter: Sendable {
                   let name = metadata["def.pin.name"], names.insert(name.uppercased()).inserted,
                   let netName = metadata["def.pin.netName"], let netID = netIDByName[netName],
                   let role = metadata["def.pin.role"].flatMap(LayoutPinRole.init(rawValue:)),
-                  let rect = sourcePortRectangle(boundary.points, dbu: dbu),
+                  let rect = SourcePortRectangle(points: boundary.points),
                   viaDefinitionID(from: boundary.properties) == nil,
                   boundary.properties.filter({ propertyValue($0.value, for: Self.defRouteNetNamePropertyName) != nil }).count <= 1,
                   propertyValue(boundary.properties, for: Self.defRouteNetNamePropertyName).map({ $0 == netName }) ?? true else {
@@ -790,7 +789,7 @@ public struct IRLayoutConverter: Sendable {
             let paired = texts.filter { propertyValue($0.properties, for: "def.pin.id") == id.uuidString }
             guard paired.count == 1, let text = paired.first, text.transform == .identity,
                   text.string == name, try sourcePortMetadata(text.properties) == metadata,
-                  try micronToDBU(rect.center, dbu: dbu, context: "source port center") == text.position,
+                  rect.center == text.position,
                   layerMap.tech.layers.filter({ $0.gdsLayer == Int(boundary.layer) && $0.gdsDatatype == Int(boundary.datatype) }).count == 1,
                   layerMap.tech.layers.filter({ $0.gdsLayer == Int(text.layer) && $0.gdsDatatype == Int(text.texttype) }).count == 1,
                   let layer = layerMap.ids[.init(gdsLayer: Int(boundary.layer), gdsDatatype: Int(boundary.datatype))],
@@ -805,7 +804,7 @@ public struct IRLayoutConverter: Sendable {
             guard metadata["def.pin.direction"] == nil || direction != nil else {
                 throw LayoutIOError.unsupportedSourcePin("Invalid source terminal direction")
             }
-            pins.append(.init(id: id, name: name, position: rect.center, size: rect.size,
+            pins.append(.init(id: id, name: name, position: rect.layoutCenter(dbu: dbu), size: rect.layoutSize(dbu: dbu),
                 layer: layer, netID: netID, role: role, direction: direction,
                 sourceProperties: sourceProperties(text.properties)))
         }
@@ -824,34 +823,6 @@ public struct IRLayoutConverter: Sendable {
             result[key] = matches.first
         }
         return result
-    }
-
-    private func requireSourcePortGrid(_ point: LayoutPoint, dbu: Double) throws {
-        for value in [point.x, point.y] {
-            let raw = value * dbu
-            guard raw.isFinite, abs(raw - raw.rounded()) <= 4 * raw.ulp else {
-                throw LayoutIOError.unsupportedSourcePin("Source terminal is not on the standard database grid")
-            }
-        }
-    }
-
-    private func sourcePortRectangle(_ source: [IRPoint], dbu: Double) -> LayoutRect? {
-        var points = source
-        if points.first == points.last { points.removeLast() }
-        guard points.count == 4, Set(points).count == 4,
-              Set(points.map(\.x)).count == 2, Set(points.map(\.y)).count == 2,
-              let minX = points.map(\.x).min(), let maxX = points.map(\.x).max(),
-              let minY = points.map(\.y).min(), let maxY = points.map(\.y).max(),
-              minX < maxX, minY < maxY,
-              (Int64(minX) + Int64(maxX)) % 2 == 0,
-              (Int64(minY) + Int64(maxY)) % 2 == 0 else { return nil }
-        for index in points.indices {
-            let a = points[index], b = points[(index + 1) % 4]
-            guard (a.x == b.x) != (a.y == b.y) else { return nil }
-        }
-        return .init(origin: .init(x: Double(minX) / dbu, y: Double(minY) / dbu),
-            size: .init(width: Double(Int64(maxX) - Int64(minX)) / dbu,
-                height: Double(Int64(maxY) - Int64(minY)) / dbu))
     }
 
     // MARK: - Private: Export helpers
@@ -897,11 +868,13 @@ public struct IRLayoutConverter: Sendable {
                     properties: irProperties(from: shapeProperties, source: shape.sourceProperties)
                 )))
             case .rect(let rect):
-                let pts = try rectBoundaryPoints(
-                    rect,
-                    dbu: dbu,
-                    context: "rect shape '\(shape.id)' in cell '\(cell.name)'"
-                )
+                let pts: [IRPoint]
+                if shape.properties["def.pin.name"] != nil {
+                    pts = try SourcePortRectangle(rect: rect, dbu: dbu).boundaryPoints
+                } else {
+                    pts = try rectBoundaryPoints(rect, dbu: dbu,
+                        context: "rect shape '\(shape.id)' in cell '\(cell.name)'")
+                }
                 elements.append(.boundary(IRBoundary(
                     layer: layer,
                     datatype: datatype,
@@ -1447,7 +1420,12 @@ public struct IRLayoutConverter: Sendable {
         for cell in document.cells {
             for shape in cell.shapes {
                 switch shape.geometry {
-                case .rect(let rect): for corner in rect.toPolygon().points { try point(corner) }
+                case .rect(let rect):
+                    if shape.properties["def.pin.name"] != nil {
+                        _ = try SourcePortRectangle(rect: rect, dbu: dbu)
+                    } else {
+                        for corner in rect.toPolygon().points { try point(corner) }
+                    }
                 case .polygon(let polygon): for corner in polygon.points { try point(corner) }
                 case .path(let path):
                     for corner in path.points { try point(corner) }
