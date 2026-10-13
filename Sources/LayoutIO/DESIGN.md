@@ -271,3 +271,42 @@ flowchart LR
 `SourceBoundPortRoundTripTests` owns the public DEF-to-GDS byte round trip,
 actual four-port conductor capture, orientation/unit preservation and atomic
 rejection of malformed source binding and tampered standard records.
+
+### Exact interchange preservation
+[LayoutCore](../LayoutCore/DESIGN.md) owns raw-property, text-pose, library metadata
+and coordinate-policy state. Checked import populates it; inverse conversion
+preserves the scope, order, attributes and affine action. Standard codec refusal
+(e.g. posed OASIS TEXT or GDS cell/library properties) propagates before atomic
+output publication. AREF delta subtraction uses Int64 before division. Standard
+via-boundary properties survive projection and export; unsupported local via poses
+continue to fail explicitly. Library metadata from a retained mask is merged only
+when the composed DEF library has no conflicting value.
+
+RECT-only DEF master admission also rejects nonempty LEF PORT paths, including
+RECT+PATH ports; the new codec field cannot be silently omitted. Full-mask source
+labels now use the represented canonical text pose rather than rejecting it.
+`InterchangePreservationTests` and `LayoutFlattenGeometryTests` own semantic
+regressions; existing roundtrip, source-pin, full-mask and command suites remain
+compatibility evidence.
+
+The existing GDS EXCHANGE projection retains drawn geometry, hierarchy, text
+pose, element properties and explicitly source-bound port annotations. Native
+editor-only cell dictionaries (including FIXED_BBOX and derived LEF SIZE/DEF
+bookkeeping), generic pins, net assignments and constraints are outside that
+projection. LayoutIO applies this declared format boundary before the generic
+GDS codec; it never depends on a codec silently discarding forwarded properties.
+Native JSON preserves every canonical field. OASIS preserves both represented
+cell dictionaries and raw standard source records.
+
+Raw CELL sourceProperties are a separate authority from the editable dictionary:
+GDS projection retains every remaining raw source record, including edits, and
+therefore propagates the codec's typed refusal for that unrepresentable scope.
+Library metadata likewise remains a source fact and is never excluded. Imported
+DEF top-cell bookkeeping has canonical dictionary ownership; it is not a raw
+mask CELL property record. Retained full-mask master CELL records keep their raw
+provenance. The same GDS projection implementation serves GDSFormatConverter and
+MaskDataFormatConverter, with no new projection mode or embedding scheme.
+
+Recognized source-bound terminal TEXT is represented by LayoutPin source records,
+not a duplicate free label. Export reconciles those records with the checked
+terminal facts, preserving all remaining records and their order/attributes.

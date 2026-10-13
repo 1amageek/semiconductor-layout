@@ -80,7 +80,9 @@ extension LayoutEditorViewModel {
     // MARK: - Bounding Box
 
     public func contentBounds() -> LayoutRect? {
-        let shapes = flattenedDocumentShapes()
+        let shapes: [LayoutShape]
+        do { shapes = try flattenedDocumentShapes() }
+        catch { handleError(error); return nil }
         guard let first = shapes.first else { return nil }
         var result = LayoutGeometryAnalysis.boundingBox(for: first.geometry)
         for shape in shapes.dropFirst() {

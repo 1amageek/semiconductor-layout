@@ -74,3 +74,10 @@ selected LEF bytes -> parsed LEFDocument -> LayoutIO checked DEF boundary
 
 `LayoutCommandCLIServiceFormatTests` owns actual option conversion/inspection and source digest
 proof. Source pin/master geometry is verified by LayoutIO, rather than duplicated in the CLI.
+
+
+Flatten retains complete shape/via/label source properties, label affine poses and
+pin direction while preserving the established deterministic IDs and explicit
+terminal-net mapping. Standard conversion propagates LayoutIO exact-grid and
+unsupported-format failures before output creation. The actual `layout-command`
+conversion and inspection path is exercised with preserved standard bytes.

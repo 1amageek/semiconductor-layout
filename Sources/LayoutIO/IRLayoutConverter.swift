@@ -45,7 +45,7 @@ public struct IRLayoutConverter: Sendable {
             cells.append(cell)
         }
 
-        return makeDocument(name: library.name, scale: scale, cells: cells)
+        return makeDocument(name: library.name, scale: scale, cells: cells, metadata: library.metadata)
     }
 
     private func buildCellNameMap(for library: IRLibrary) -> [String: UUID] {
@@ -56,7 +56,7 @@ public struct IRLayoutConverter: Sendable {
         return cellNameToID
     }
 
-    private func makeDocument(name: String, scale: DatabaseUnitScale, cells: [LayoutCell]) -> LayoutDocument {
+    private func makeDocument(name: String, scale: DatabaseUnitScale, cells: [LayoutCell], metadata: [String: String]) -> LayoutDocument {
         // GDS carries no explicit top cell; the top is the cell that no
         // other cell references. Multiple roots resolve to the first in
         // library order, deterministically.
@@ -66,7 +66,8 @@ public struct IRLayoutConverter: Sendable {
             name: name,
             units: LayoutUnits(scale: scale),
             cells: cells,
-            topCellID: topCellID
+            topCellID: topCellID,
+            metadata: metadata, coordinatePolicy: .exact
         )
     }
 
@@ -80,6 +81,7 @@ public struct IRLayoutConverter: Sendable {
         let scale = document.units.scale
         let dbu = scale.databaseUnitsPerMicrometer
         let reverseLayerMap = try buildReverseLayerMap(tech: tech)
+        if document.coordinatePolicy == .exact { try validateExactGrid(document, tech: tech, dbu: dbu) }
 
         // Build cell UUID → name mapping
         var cellIDToName: [UUID: String] = [:]
@@ -103,7 +105,7 @@ public struct IRLayoutConverter: Sendable {
         return IRLibrary(
             name: document.name,
             databaseUnitScale: scale,
-            cells: irCells
+            cells: irCells, metadata: document.metadata
         )
     }
 
@@ -162,6 +164,10 @@ public struct IRLayoutConverter: Sendable {
                 case .via(let via):
                     try validateTypedVia(via, tech: layerMap.tech, context: "via in cell '\(cell.name)'")
                 case .text(let text):
+                    guard text.transform.angle.isFinite, text.transform.magnification.isFinite,
+                          text.transform.magnification > 0 else {
+                        throw LayoutIOError.conversionFailed("Invalid imported TEXT pose")
+                    }
                     try requireMappedLayer(
                         gdsLayer: Int(text.layer),
                         gdsDatatype: Int(text.texttype),
@@ -324,7 +330,7 @@ public struct IRLayoutConverter: Sendable {
         for (elementIndex, element) in irCell.elements.enumerated() {
             switch element {
             case .boundary(let b):
-                if let via = convertViaBoundary(b, dbu: dbu, layerMap: layerMap) {
+                if let via = convertViaBoundary(b, dbu: dbu, layerMap: layerMap, netIDByName: netIDByName) {
                     vias.append(via)
                 } else if let shape = convertBoundary(
                     b,
@@ -361,7 +367,7 @@ public struct IRLayoutConverter: Sendable {
                     position: dbuToMicron(via.origin, dbu: dbu),
                     netID: routeNetID(from: properties, netIDByName: netIDByName),
                     geometryTransforms: via.transform == .identity ? [] : [transform],
-                    properties: properties
+                    properties: properties, sourceProperties: sourceProperties(via.properties)
                 ))
             case .text(let t):
                 if propertyValue(t.properties, for: "def.pin.id") != nil { continue }
@@ -403,7 +409,7 @@ public struct IRLayoutConverter: Sendable {
             pins: try importedSourceBoundPorts(irCell, dbu: dbu, layerMap: layerMap, netIDByName: netIDByName),
             instances: instances,
             nets: nets,
-            properties: cellProperties
+            properties: cellProperties, sourceProperties: sourceProperties(irCell.properties)
         )
     }
 
@@ -431,7 +437,7 @@ public struct IRLayoutConverter: Sendable {
             layer: layerID,
             netID: routeNetID(from: properties, netIDByName: netIDByName),
             geometry: .polygon(LayoutPolygon(points: pts)),
-            properties: properties
+            properties: properties, sourceProperties: sourceProperties(b.properties)
         )
     }
 
@@ -471,7 +477,7 @@ public struct IRLayoutConverter: Sendable {
             layer: layerID,
             netID: routeNetID(from: properties, netIDByName: netIDByName),
             geometry: .path(LayoutPath(points: pts, width: width, endCap: endCap)),
-            properties: properties
+            properties: properties, sourceProperties: sourceProperties(p.properties)
         )
     }
 
@@ -576,7 +582,10 @@ public struct IRLayoutConverter: Sendable {
             text: t.string,
             position: pos,
             layer: layerID,
-            netID: propertyValue(t.properties, for: "def.pin.netName").flatMap { netIDByName[$0] }
+            netID: propertyValue(t.properties, for: "def.pin.netName").flatMap { netIDByName[$0] },
+            transform: LayoutTransform(rotationDegrees: t.transform.angle,
+                magnification: t.transform.magnification, mirrorY: t.transform.mirrorX),
+            properties: layoutProperties(from: t.properties), sourceProperties: sourceProperties(t.properties)
         )
     }
 
@@ -595,7 +604,10 @@ public struct IRLayoutConverter: Sendable {
             mirrorY: r.transform.mirrorX
         )
         let instanceName = propertyValue(r.properties, for: Self.defComponentNamePropertyName) ?? r.cellName
-        return LayoutInstance(id: id, cellID: cellID, name: instanceName, transform: transform)
+        var result = LayoutInstance(id: id, cellID: cellID, name: instanceName, transform: transform,
+            sourceProperties: sourceProperties(r.properties))
+        result.properties = layoutProperties(from: r.properties)
+        return result
     }
 
     private func convertArrayRef(
@@ -614,10 +626,10 @@ public struct IRLayoutConverter: Sendable {
         let colEnd = a.referencePoints[1]
         let rowEnd = a.referencePoints[2]
 
-        let colDX = Double(colEnd.x - origin.x) / Double(cols)
-        let colDY = Double(colEnd.y - origin.y) / Double(cols)
-        let rowDX = Double(rowEnd.x - origin.x) / Double(rows)
-        let rowDY = Double(rowEnd.y - origin.y) / Double(rows)
+        let colDX = Double(Int64(colEnd.x) - Int64(origin.x)) / Double(cols)
+        let colDY = Double(Int64(colEnd.y) - Int64(origin.y)) / Double(cols)
+        let rowDX = Double(Int64(rowEnd.x) - Int64(origin.x)) / Double(rows)
+        let rowDY = Double(Int64(rowEnd.y) - Int64(origin.y)) / Double(rows)
 
         let transform = LayoutTransform(
             translation: dbuToMicron(origin, dbu: dbu),
@@ -625,7 +637,7 @@ public struct IRLayoutConverter: Sendable {
             magnification: a.transform.magnification,
             mirrorY: a.transform.mirrorX
         )
-        return LayoutInstance(
+        var result = LayoutInstance(
             id: id,
             cellID: cellID,
             name: propertyValue(a.properties, for: Self.defComponentNamePropertyName) ?? a.cellName,
@@ -635,11 +647,13 @@ public struct IRLayoutConverter: Sendable {
                 rows: rows,
                 columnStep: LayoutPoint(x: colDX / dbu, y: colDY / dbu),
                 rowStep: LayoutPoint(x: rowDX / dbu, y: rowDY / dbu)
-            )
+            ), sourceProperties: sourceProperties(a.properties)
         )
+        result.properties = layoutProperties(from: a.properties)
+        return result
     }
 
-    private func convertViaBoundary(_ boundary: IRBoundary, dbu: Double, layerMap: LayerMap) -> LayoutVia? {
+    private func convertViaBoundary(_ boundary: IRBoundary, dbu: Double, layerMap: LayerMap, netIDByName: [String: UUID]) -> LayoutVia? {
         guard let viaDefinitionID = viaDefinitionID(from: boundary.properties) else {
             return nil
         }
@@ -656,7 +670,10 @@ public struct IRLayoutConverter: Sendable {
               approximatelyEqual(rect.size.height, definition.cutSize.height, tolerance: 1 / dbu) else {
             return nil
         }
-        return LayoutVia(viaDefinitionID: viaDefinitionID, position: rect.center)
+        let properties = layoutProperties(from: boundary.properties)
+        return LayoutVia(viaDefinitionID: viaDefinitionID, position: rect.center,
+            netID: routeNetID(from: properties, netIDByName: netIDByName), properties: properties,
+            sourceProperties: sourceProperties(boundary.properties))
     }
 
     // Standard mask records preserve only terminals bound to actual DEF source metal.
@@ -730,12 +747,14 @@ public struct IRLayoutConverter: Sendable {
                 }
                 properties[key] = value
             }
-            boundary.properties = irProperties(from: properties)
+            boundary.properties = irProperties(from: properties, source: sourceProperties(boundary.properties))
             elements[index] = .boundary(boundary)
             let (layer, texttype) = try exportedLabelLayerPair(pin.layer, reverseLayerMap: reverseLayerMap,
                 context: "source terminal '\(name)'")
+            var textProperties = LayoutProperty.projection(of: pin.sourceProperties)
+            for (key, value) in metadata { textProperties[key] = value }
             elements.append(.text(.init(layer: layer, texttype: texttype, position: center,
-                string: name, properties: irProperties(from: metadata))))
+                string: name, properties: irProperties(from: textProperties, source: pin.sourceProperties))))
         }
     }
 
@@ -787,7 +806,8 @@ public struct IRLayoutConverter: Sendable {
                 throw LayoutIOError.unsupportedSourcePin("Invalid source terminal direction")
             }
             pins.append(.init(id: id, name: name, position: rect.center, size: rect.size,
-                layer: layer, netID: netID, role: role, direction: direction))
+                layer: layer, netID: netID, role: role, direction: direction,
+                sourceProperties: sourceProperties(text.properties)))
         }
         return pins
     }
@@ -874,7 +894,7 @@ public struct IRLayoutConverter: Sendable {
                     layer: layer,
                     datatype: datatype,
                     points: pts,
-                    properties: irProperties(from: shapeProperties)
+                    properties: irProperties(from: shapeProperties, source: shape.sourceProperties)
                 )))
             case .rect(let rect):
                 let pts = try rectBoundaryPoints(
@@ -886,7 +906,7 @@ public struct IRLayoutConverter: Sendable {
                     layer: layer,
                     datatype: datatype,
                     points: pts,
-                    properties: irProperties(from: shapeProperties)
+                    properties: irProperties(from: shapeProperties, source: shape.sourceProperties)
                 )))
             case .path(let path):
                 guard path.isValid else { throw LayoutIOError.conversionFailed("Invalid canonical path") }
@@ -916,7 +936,7 @@ public struct IRLayoutConverter: Sendable {
                             context: "path shape '\(shape.id)' in cell '\(cell.name)'"
                         )
                     },
-                    properties: irProperties(from: shapeProperties),
+                    properties: irProperties(from: shapeProperties, source: shape.sourceProperties),
                     beginExtension: beginExtension, endExtension: endExtension
                 )))
             }
@@ -948,12 +968,7 @@ public struct IRLayoutConverter: Sendable {
                 layer: layer,
                 datatype: datatype,
                 points: try viaCutBoundaryPoints(via: via, definition: viaDefinition, dbu: dbu),
-                properties: [
-                    IRProperty(
-                        attribute: Self.viaDefinitionPropertyAttribute,
-                        value: "\(Self.viaDefinitionPropertyName)=\(via.viaDefinitionID)"
-                    )
-                ]
+                properties: standardViaProperties(via)
             )))
         }
 
@@ -962,6 +977,10 @@ public struct IRLayoutConverter: Sendable {
         }
 
         for label in cell.labels {
+            guard label.transform.translation == .zero, label.transform.rotationDegrees.isFinite,
+                  label.transform.magnification.isFinite, label.transform.magnification > 0 else {
+                throw LayoutIOError.conversionFailed("Text pose must be finite, positive and translation-free")
+            }
             let (layer, texttype) = try exportedLabelLayerPair(
                 label.layer,
                 reverseLayerMap: reverseLayerMap,
@@ -969,14 +988,16 @@ public struct IRLayoutConverter: Sendable {
             )
             elements.append(.text(IRText(
                 layer: layer, texttype: texttype,
-                transform: .identity,
+                transform: IRTransform(mirrorX: label.transform.mirrorX != label.transform.mirrorY,
+                    magnification: label.transform.magnification,
+                    angle: label.transform.rotationDegrees + (label.transform.mirrorX ? 180 : 0)),
                 position: try micronToDBU(
                     label.position,
                     dbu: dbu,
                     context: "label '\(label.id)' in cell '\(cell.name)'"
                 ),
                 string: label.text,
-                properties: []
+                properties: irProperties(from: label.properties, source: label.sourceProperties)
             )))
         }
 
@@ -1032,14 +1053,14 @@ public struct IRLayoutConverter: Sendable {
                     columns: Int16(repetition.columns),
                     rows: Int16(repetition.rows),
                     referencePoints: [origin, colEnd, rowEnd],
-                    properties: instanceProperties(instance)
+                    properties: instanceProperties(instance, targetName: cellName)
                 )))
             } else {
                 elements.append(.cellRef(IRCellRef(
                     cellName: cellName,
                     origin: origin,
                     transform: transform,
-                    properties: instanceProperties(instance)
+                    properties: instanceProperties(instance, targetName: cellName)
                 )))
             }
         }
@@ -1050,7 +1071,7 @@ public struct IRLayoutConverter: Sendable {
             properties: irProperties(from: cellPropertiesForExport(
                 cell,
                 includeDEFRouteMetadata: includeDEFRouteMetadata
-            ))
+            ), source: cell.sourceProperties)
         )
     }
 
@@ -1266,7 +1287,7 @@ public struct IRLayoutConverter: Sendable {
         let placement = IRVia(viaName: via.viaDefinitionID,
             origin: try micronToDBU(via.position, dbu: dbu, context: context),
             transform: IRTransform(mirrorX: x.x * y.y - x.y * y.x < 0, angle: angle),
-            routeLayer: layer, properties: irProperties(from: properties))
+            routeLayer: layer, properties: irProperties(from: properties, source: via.sourceProperties))
         try validateTypedVia(placement, tech: tech, context: context)
         return placement
     }
@@ -1334,22 +1355,27 @@ public struct IRLayoutConverter: Sendable {
         return nil
     }
 
-    private func layoutProperties(from properties: [IRProperty]) -> [String: String] {
-        var result: [String: String] = [:]
-        for property in properties {
-            if let parsed = propertyKeyValue(property.value) {
-                result[parsed.key] = parsed.value
-            } else {
-                result[uniquePropertyKey("property.\(property.attribute)", in: result)] = property.value
-            }
-        }
-        return result
+    private func sourceProperties(_ records: [IRProperty]) -> [LayoutProperty] {
+        records.map { LayoutProperty(attribute: $0.attribute, value: $0.value) }
     }
 
-    private func irProperties(from properties: [String: String]) -> [IRProperty] {
-        properties.keys.sorted().map { key in
-            IRProperty(attribute: 0, value: "\(key)=\(properties[key] ?? "")")
+    private func layoutProperties(from properties: [IRProperty]) -> [String: String] {
+        LayoutProperty.projection(of: sourceProperties(properties))
+    }
+
+    private func irProperties(from properties: [String: String], source: [LayoutProperty] = []) -> [IRProperty] {
+        LayoutProperty.reconciled(source, with: properties).map { IRProperty(attribute: $0.attribute, value: $0.value) }
+    }
+
+    private func standardViaProperties(_ via: LayoutVia) -> [IRProperty] {
+        var properties = via.properties
+        properties[Self.viaDefinitionPropertyName] = via.viaDefinitionID
+        var source = via.sourceProperties
+        if !source.contains(where: { propertyValue($0.value, for: Self.viaDefinitionPropertyName) != nil }) {
+            source.append(LayoutProperty(attribute: Self.viaDefinitionPropertyAttribute,
+                value: "\(Self.viaDefinitionPropertyName)=\(via.viaDefinitionID)"))
         }
+        return irProperties(from: properties, source: source)
     }
 
     private func decodeSpecialRoutePoints(_ rawValue: String) -> [DecodedSpecialRoutePoint] {
@@ -1384,10 +1410,12 @@ public struct IRLayoutConverter: Sendable {
             .replacingOccurrences(of: "%25", with: "%")
     }
 
-    private func instanceProperties(_ instance: LayoutInstance) -> [IRProperty] {
-        [
-            IRProperty(attribute: 0, value: "\(Self.defComponentNamePropertyName)=\(instance.name)")
-        ]
+    private func instanceProperties(_ instance: LayoutInstance, targetName: String) -> [IRProperty] {
+        var properties = instance.properties
+        if properties[Self.defComponentNamePropertyName] != nil || instance.name != targetName {
+            properties[Self.defComponentNamePropertyName] = instance.name
+        }
+        return irProperties(from: properties, source: instance.sourceProperties)
     }
 
     private func propertyKeyValue(_ rawValue: String) -> (key: String, value: String)? {
@@ -1405,6 +1433,48 @@ public struct IRLayoutConverter: Sendable {
             index += 1
         }
         return "\(base).\(index)"
+    }
+
+    private func validateExactGrid(_ document: LayoutDocument, tech: LayoutTechDatabase, dbu: Double) throws {
+        func value(_ coordinate: Double) throws {
+            let raw = coordinate * dbu
+            guard raw.isFinite, abs(raw - raw.rounded()) <= 4 * raw.ulp else {
+                throw LayoutIOError.conversionFailed("Exact standard output requires coordinates on the database grid; select nearest quantization explicitly to round")
+            }
+            _ = try checkedDBUValue(raw, context: "exact standard output")
+        }
+        func point(_ point: LayoutPoint) throws { try value(point.x); try value(point.y) }
+        for cell in document.cells {
+            for shape in cell.shapes {
+                switch shape.geometry {
+                case .rect(let rect): for corner in rect.toPolygon().points { try point(corner) }
+                case .polygon(let polygon): for corner in polygon.points { try point(corner) }
+                case .path(let path):
+                    for corner in path.points { try point(corner) }
+                    try value(path.width)
+                    if case .custom(let begin, let end) = path.endCap { try value(begin); try value(end) }
+                }
+            }
+            for label in cell.labels { try point(label.position) }
+            for via in cell.vias {
+                try point(via.position)
+                if let definition = tech.viaDefinition(for: via.viaDefinitionID), via.geometryTransforms.isEmpty {
+                    try value(via.position.x - definition.cutSize.width / 2)
+                    try value(via.position.x + definition.cutSize.width / 2)
+                    try value(via.position.y - definition.cutSize.height / 2)
+                    try value(via.position.y + definition.cutSize.height / 2)
+                }
+            }
+            for instance in cell.instances {
+                try point(instance.transform.translation)
+                if let repetition = instance.repetition {
+                    try point(.init(x: instance.transform.translation.x + repetition.columnStep.x * Double(repetition.columns),
+                        y: instance.transform.translation.y + repetition.columnStep.y * Double(repetition.columns)))
+                    try point(.init(x: instance.transform.translation.x + repetition.rowStep.x * Double(repetition.rows),
+                        y: instance.transform.translation.y + repetition.rowStep.y * Double(repetition.rows)))
+                }
+            }
+        }
     }
 
     // MARK: - Coordinate conversion

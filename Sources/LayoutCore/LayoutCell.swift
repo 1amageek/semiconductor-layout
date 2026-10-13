@@ -1,6 +1,7 @@
 import Foundation
 
 public struct LayoutCell: Identifiable, Hashable, Sendable, Codable {
+    public var sourceProperties: [LayoutProperty] = []
     public let id: UUID
     public var name: String
     public var shapes: [LayoutShape]
@@ -36,7 +37,34 @@ public struct LayoutCell: Identifiable, Hashable, Sendable, Codable {
         self.properties = properties
     }
 
+    public init(
+        id: UUID = UUID(),
+        name: String,
+        shapes: [LayoutShape] = [],
+        vias: [LayoutVia] = [],
+        labels: [LayoutLabel] = [],
+        pins: [LayoutPin] = [],
+        instances: [LayoutInstance] = [],
+        nets: [LayoutNet] = [],
+        constraints: [LayoutConstraint] = [],
+        properties: [String: String]? = nil,
+        sourceProperties: [LayoutProperty]
+    ) {
+        self.sourceProperties = sourceProperties
+        self.id = id
+        self.name = name
+        self.shapes = shapes
+        self.vias = vias
+        self.labels = labels
+        self.pins = pins
+        self.instances = instances
+        self.nets = nets
+        self.constraints = constraints
+        self.properties = properties ?? LayoutProperty.projection(of: sourceProperties)
+    }
+
     private enum CodingKeys: String, CodingKey {
+        case sourceProperties
         case id
         case name
         case shapes
@@ -51,6 +79,7 @@ public struct LayoutCell: Identifiable, Hashable, Sendable, Codable {
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        sourceProperties = try container.decodeIfPresent([LayoutProperty].self, forKey: .sourceProperties) ?? []
         id = try container.decode(UUID.self, forKey: .id)
         name = try container.decode(String.self, forKey: .name)
         shapes = try container.decode([LayoutShape].self, forKey: .shapes)

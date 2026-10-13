@@ -408,7 +408,7 @@ public struct HeadlessFinishNetPlanner: Sendable {
                 layer: shape.layer,
                 netID: shape.netID,
                 geometry: shape.geometry,
-                properties: shape.properties
+                properties: shape.properties, sourceProperties: shape.sourceProperties
             )
             return copy
         }

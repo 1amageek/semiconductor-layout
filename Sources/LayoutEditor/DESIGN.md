@@ -58,3 +58,18 @@ Grid rectangle creation admits its edited endpoints before subtracting them on
 the integer lattice. Source spans are converted to micrometers once; floating
 endpoint subtraction cannot generate an off-grid electrical source. Admission
 failure occurs before the rectangle is added to canonical state.
+
+### Atomic hierarchy materialization
+Flatten collects the entire reachable selected occurrence before the editor
+transaction publishes or removes the instance. Iterative ancestry traversal has
+no arbitrary depth cutoff; missing cells and ancestor cycles throw typed errors.
+Call-local collection has no shared state. Fresh identities remain the interactive
+policy. Materialized shapes, vias and labels retain raw/named properties; labels
+compose their full pose, nets and pins retain direction. CLI flatten retains its
+existing deterministic-ID and terminal-binding policies with the same value fields.
+Failed flatten leaves document, selected instance and undo state unchanged.
+`LayoutFlattenGeometryTests` owns deep hierarchy and atomic failure evidence.
+
+The public flattened-document observation helpers throw on invalid hierarchy.
+UI render rebuild invalidates the index and surfaces that failure; bounds return
+nil with visible lastError. They do not publish an empty successful hierarchy.

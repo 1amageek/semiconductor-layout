@@ -51,12 +51,7 @@ struct DEFMasterMaskComposer {
                     case .path(let path): try requireLayer(path.layer, path.datatype)
                     case .text(let text):
                         try requireLayer(text.layer, text.texttype)
-                        // FIXME(INCOMPLETE_IMPLEMENTATION): LayoutLabel has no source text-pose field.
-                        // Full-master DEF import must reject nonidentity text poses until the
-                        // canonical model and standard exporters preserve their affine action.
-                        guard text.transform == .identity else {
-                            throw LayoutIOError.unsupportedStandardCellMask("Nonidentity source text pose is not represented")
-                        }
+                        try requireTransform(text.transform)
                     case .via:
                         // FIXME(INCOMPLETE_IMPLEMENTATION): Retained mask bodies use standard mask geometry.
                         // DEF full-master import rejects typed route-via bodies until their raw mask
@@ -70,6 +65,12 @@ struct DEFMasterMaskComposer {
             throw failure("DEF top cell is not uniquely identified")
         }
         var result = defLibrary
+        for (key, value) in mask.metadata {
+            guard result.metadata[key] == nil || result.metadata[key] == value else {
+                throw failure("Conflicting retained mask library metadata '\(key)'")
+            }
+            result.metadata[key] = value
+        }
         result.cells = [top] + ordered
         return result
     }

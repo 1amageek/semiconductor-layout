@@ -716,7 +716,12 @@ public final class LayoutEditorViewModel {
             renderIndex = nil
             return
         }
-        renderIndex = LayoutRenderIndex(shapes: flattenedDocumentShapes())
+        do {
+            renderIndex = LayoutRenderIndex(shapes: try flattenedDocumentShapes())
+        } catch {
+            renderIndex = nil
+            handleError(error)
+        }
     }
 
     /// Routes a geometry delta into the render index. An index built over

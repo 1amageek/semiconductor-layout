@@ -40,7 +40,7 @@ public struct GDSFormatConverter: LayoutFormatConverter {
         guard format == .gds else {
             throw LayoutIOError.unsupportedFormat(format)
         }
-        let irLibrary = try converter.exportLibrary(document, tech: tech)
+        let irLibrary = try GDSLayoutProjection.library(converter.exportLibrary(document, tech: tech), from: document)
         let data: Data
         do {
             data = try GDSLibraryWriter.write(irLibrary)

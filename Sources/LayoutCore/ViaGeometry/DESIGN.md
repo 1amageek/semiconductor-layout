@@ -45,3 +45,6 @@ perform pure transformations and retain no pointer, callback or shared cache.
 round trips. [HierarchicalViaGeometryTests](../../../Tests/LayoutAutoGenTests/HierarchicalViaGeometryTests.swift)
 executes actual shared flattening and contact predicates. LayoutVerify footprint
 consumers and standard interchange must reevaluate new placement semantics.
+
+Ordered raw source properties use the [LayoutCore interchange contract](../DESIGN.md)
+and survive pure hierarchy transforms together with the named dictionary.
