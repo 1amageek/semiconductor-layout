@@ -130,3 +130,20 @@ Source-bound DEF root terminal preservation in standard mask output is owned by
 [LayoutIO](Sources/LayoutIO/DESIGN.md). The caller supplies actual pin metal and
 canonical net incidence; the adapter guarantees exact paired geometry/text
 admission. Host composition and actual TOP LVS proof remain upper-layer owners.
+
+## Dependency revision compatibility
+
+Foundation `c952ac5ebe3c21bf0cbd6d6ac239130efd732b3a` preserves the consumed
+Core, Foundation conversion and Crypto source trees; its platform-link addition
+applies only to Linux. LayoutCommands consumes FileSystem through
+LocalArtifactReferencer, whose macOS path retains the prior contract.
+Mask `272a877aeb43cc9688e0fc6ebfda3c20b0a63353` preserves production and test
+sources from `c00511a`. This package's production and test sources remain unchanged
+from `f66c9b0`. Native adoption exercises standard DEF source-port conversion,
+GDS byte reimport and typed source-grid refusal before atomic publication through
+existing APIs and the actual CLI. Original geometry and independent-oracle proof
+retains its original scope. Exact dependency graph, source hashes and execution
+results belong to the
+[compatibility evidence](../.verification/runs/s3-stageIII-20261013-2e1f3af7/s3m-layout/completion.json).
+This adoption establishes macOS CPU compatibility, not Metal, process or release
+qualification.
