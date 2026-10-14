@@ -17,6 +17,7 @@ are owned by LayoutCore and LayoutTech.
 | [ViaPlacement](../../../swift-mask-data/Sources/LayoutIR/ViaPlacement/DESIGN.md) | depends on | Typed named via placement | DEF source semantics without fabricated paths | Verified immutable dependency must provide `IRElement.via` |
 | [LayoutCore](../LayoutCore/DESIGN.md) | depends on | Coordinate-negation mirror flags | Canonical affine state | The mirror flag name alone does not establish axis semantics |
 | [ViaGeometry](../LayoutCore/ViaGeometry/DESIGN.md) | depends on | Full local via placement | Persist all represented state | Standard via bridge remains explicitly incomplete |
+| [TechnologyAntenna](../../../swift-mask-data/Sources/TechIR/TechnologyAntenna/DESIGN.md) | depends on | Ordered retained layer antenna declarations | Source retention is separate from native evaluation | Nonempty declarations require explicit unsupported admission |
 
 ## Architecture
 ```mermaid
@@ -27,6 +28,22 @@ flowchart LR
 ```
 
 ## Contracts and Invariants
+Technology import scans every source layer before scale conversion or layout model
+construction. Any retained `antennaStatements`, including an oxide-model-only
+sequence and declarations on an unmapped layer, produce
+`LayoutIOError.unsupportedTechnologyAntenna(layer:)`. The current LayoutTech
+antenna model cannot preserve oxide scope, diffusion-dependent area/side-area
+basis or piecewise-linear laws. The adapter neither drops these declarations nor
+converts them into the independent legacy `IRTechAntennaRule` contract. Empty
+statement arrays and explicitly supplied legacy coarse rules keep their existing
+import behavior. Source-only `loadIRTech` remains available for inspection.
+
+```text
+retained LEF / JSON -> IRTech layer statements -> technology admission
+    -> nonempty: typed unsupported, no LayoutTechDatabase
+    -> empty: existing conversion, including explicit legacy coarse rules
+```
+
 Standard custom paths require both signed begin/end extension fields. They map
 to canonical explicit micrometer distances and export as custom path records;
 missing fields, nonfinite values and off-grid/overflow export fail before output.
@@ -114,6 +131,13 @@ Unsupported representation is a typed `LayoutIOError` before output creation.
 These mappings operate on value-owned state with no shared mutable cache.
 
 ## Verification and Change Impact
+`IRTechAntennaAdmissionTests` owns rejection of every retained declaration form,
+unmapped/later layers and pre-construction admission, plus actual LEF/JSON public
+loader failures and unchanged plain/empty/legacy imports. These tests establish
+safe codec adoption, not oxide-aware antenna evaluation. Changes to the native
+antenna model or this refusal require a faithful conversion and evaluation
+contract before admission is expanded.
+
 `IRLayoutConverterTransformTests` compares actual imported/exported point mappings
 for mirror combinations, quarter and arbitrary angles, single and array references.
 `DocumentRoundTripTests` and command format tests execute DEF placement export

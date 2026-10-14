@@ -12,6 +12,12 @@ public struct IRTechLayoutConverter: Sendable {
     // MARK: - Import: IRTechLibrary → LayoutTechDatabase
 
     public func importTechLibrary(_ lib: IRTechLibrary) throws -> LayoutTechDatabase {
+        // FIXME(INCOMPLETE_IMPLEMENTATION): LayoutTech cannot represent retained oxide-scoped antenna statements.
+        // TechFormatConverter.loadTech reaches this boundary before constructing the DRC technology model.
+        // Admission requires lossless model conversion and matching source-law evaluation evidence.
+        for layer in lib.layers where !layer.antennaStatements.isEmpty {
+            throw LayoutIOError.unsupportedTechnologyAntenna(layer: layer.name)
+        }
         let scale = try DatabaseUnitScale(databaseUnitsPerMicrometer: lib.dbuPerMicron)
         let layers = lib.layers.map { convertLayer($0) }
         let vias = lib.vias.compactMap { convertVia($0) }
