@@ -8,7 +8,7 @@ let circuiteFoundationDependency: Package.Dependency = .package(
 
 let swiftMaskDataDependency: Package.Dependency = .package(
     url: "https://github.com/1amageek/swift-mask-data.git",
-    revision: "272a877aeb43cc9688e0fc6ebfda3c20b0a63353"
+    revision: "962be3af20431f79b1c1ea3b7cc5653c8b56a628"
 )
 
 let signoffToolSupportDependency: Package.Dependency = .package(
