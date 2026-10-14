@@ -13,6 +13,7 @@ public enum LayoutIOError: Error, Sendable {
     case unresolvedTerminal(component: String, pin: String)
     case unsupportedSourcePin(String)
     case unsupportedTechnologyAntenna(layer: String)
+    case unsupportedTechnologyEnclosure(layer: String)
 }
 
 extension LayoutIOError: LocalizedError {
@@ -31,6 +32,8 @@ extension LayoutIOError: LocalizedError {
         case .unsupportedSourcePin(let reason): return "Unsupported source pin: \(reason)"
         case .unsupportedTechnologyAntenna(let layer):
             return "Retained antenna statements on technology layer '\(layer)' cannot be represented by the layout antenna model."
+        case .unsupportedTechnologyEnclosure(let layer):
+            return "Retained enclosure declarations on technology layer '\(layer)' cannot be represented by the layout enclosure model."
         }
     }
 }

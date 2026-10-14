@@ -18,6 +18,12 @@ public struct IRTechLayoutConverter: Sendable {
         for layer in lib.layers where !layer.antennaStatements.isEmpty {
             throw LayoutIOError.unsupportedTechnologyAntenna(layer: layer.name)
         }
+        // FIXME(INCOMPLETE_IMPLEMENTATION): LayoutTech cannot faithfully apply retained cut-layer enclosure declarations.
+        // TechFormatConverter.loadTech reaches this boundary before constructing the DRC technology model.
+        // Admission requires exact adjacent layers, opposing-side geometry and OR-alternative evaluation.
+        for layer in lib.layers where !layer.enclosures.isEmpty {
+            throw LayoutIOError.unsupportedTechnologyEnclosure(layer: layer.name)
+        }
         let scale = try DatabaseUnitScale(databaseUnitsPerMicrometer: lib.dbuPerMicron)
         let layers = lib.layers.map { convertLayer($0) }
         let vias = lib.vias.compactMap { convertVia($0) }

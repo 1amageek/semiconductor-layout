@@ -18,6 +18,7 @@ are owned by LayoutCore and LayoutTech.
 | [LayoutCore](../LayoutCore/DESIGN.md) | depends on | Coordinate-negation mirror flags | Canonical affine state | The mirror flag name alone does not establish axis semantics |
 | [ViaGeometry](../LayoutCore/ViaGeometry/DESIGN.md) | depends on | Full local via placement | Persist all represented state | Standard via bridge remains explicitly incomplete |
 | [TechnologyAntenna](../../../swift-mask-data/Sources/TechIR/TechnologyAntenna/DESIGN.md) | depends on | Ordered retained layer antenna declarations | Source retention is separate from native evaluation | Nonempty declarations require explicit unsupported admission |
+| [TechnologyEnclosure](../../../swift-mask-data/Sources/TechIR/TechnologyEnclosure/DESIGN.md) | depends on | Ordered cut-layer enclosure declarations | Source pairs remain separate from scalar inter-layer rules | Exact adjacent layers and opposing-side alternatives require faithful admission |
 
 ## Architecture
 ```mermaid
@@ -42,6 +43,22 @@ import behavior. Source-only `loadIRTech` remains available for inspection.
 retained LEF / JSON -> IRTech layer statements -> technology admission
     -> nonempty: typed unsupported, no LayoutTechDatabase
     -> empty: existing conversion, including explicit legacy coarse rules
+```
+
+Technology import also scans every source layer for retained `enclosures` before
+scale conversion or model construction. Any nonempty array produces
+`LayoutIOError.unsupportedTechnologyEnclosure(layer:)`, including a single
+symmetric unqualified pair or a declaration on an unmapped layer. The current
+scalar model lacks exact adjacent routing-layer identity, opposing-side pairs,
+ABOVE/BELOW scope and OR alternatives. Import cannot synthesize a cut-to-itself
+rule, reduce the pair to a scalar, or discard retained source conditions.
+Explicit legacy `IRTechLibrary.enclosureRules` retain their independent
+outer/inner-layer meanings and existing conversion when layer arrays are empty.
+Source-only `loadIRTech` remains available for exact declaration inspection.
+
+```text
+LEF / JSON layer enclosures -> capability admission -> typed refusal
+explicit legacy outer/inner rules + empty layer arrays -> existing scalar model
 ```
 
 Standard custom paths require both signed begin/end extension fields. They map
@@ -131,6 +148,13 @@ Unsupported representation is a typed `LayoutIOError` before output creation.
 These mappings operate on value-owned state with no shared mutable cache.
 
 ## Verification and Change Impact
+`IRTechEnclosureAdmissionTests` owns refusal of unqualified, asymmetric,
+directional and repeated OR declarations, unmapped/later-layer pre-construction
+admission, actual LEF/JSON source retention followed by public loader refusal,
+and unchanged plain/empty/explicit legacy imports. This establishes safe codec
+adoption; admitting layer declarations requires exact adjacency and matching
+geometry evaluation support rather than source retention alone.
+
 `IRTechAntennaAdmissionTests` owns rejection of every retained declaration form,
 unmapped/later layers and pre-construction admission, plus actual LEF/JSON public
 loader failures and unchanged plain/empty/legacy imports. These tests establish
