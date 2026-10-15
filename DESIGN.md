@@ -133,6 +133,14 @@ admission. Host composition and actual TOP LVS proof remain upper-layer owners.
 
 ## Dependency revision compatibility
 
+Mask `83c926044838fe12f579bc9d2526a8e55899fa60` adds a separate explicit-source
+DEF intake profile. LayoutIO continues to consume the ordinary DEF reader through
+`MaskDataFormatConverter`; it does not grant routed PEX source admission from that
+document. The lower [DEF contract](../swift-mask-data/Sources/DEF/DESIGN.md) owns
+units provenance and strict net-clause rejection. Native LayoutIO DEF import,
+export and typed refusal regression verifies compatibility with this exact pin;
+no geometry, extraction law or qualification policy changes here.
+
 Foundation `c952ac5ebe3c21bf0cbd6d6ac239130efd732b3a` preserves the consumed
 Core, Foundation conversion and Crypto source trees; its platform-link addition
 applies only to Linux. LayoutCommands consumes FileSystem through
