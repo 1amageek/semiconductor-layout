@@ -7,7 +7,7 @@ import LayoutEditor
 struct HierarchyEditingTests {
     private let m1 = LayoutLayerID(name: "M1", purpose: "drawing")
 
-    @Test func repetitionFlattenMatchesExplodedInstances() {
+    @Test func repetitionFlattenMatchesExplodedInstances() throws {
         let child = LayoutCell(name: "UNIT", shapes: [
             LayoutShape(
                 layer: m1,
@@ -29,7 +29,7 @@ struct HierarchyEditingTests {
         )
         let top = LayoutCell(name: "TOP", instances: [repeated])
         let compact = LayoutDocument(name: "compact", cells: [child, top], topCellID: top.id)
-        let compactBoxes = flattenedBoxes(compact)
+        let compactBoxes = try flattenedBoxes(compact)
 
         let explodedInstances = repeated.occurrenceTransforms().enumerated().map { index, transform in
             LayoutInstance(cellID: child.id, name: "XA_\(index)", transform: transform)
@@ -37,10 +37,10 @@ struct HierarchyEditingTests {
         let explodedTop = LayoutCell(name: "TOP", instances: explodedInstances)
         let exploded = LayoutDocument(name: "exploded", cells: [child, explodedTop], topCellID: explodedTop.id)
 
-        #expect(compactBoxes == flattenedBoxes(exploded))
+        #expect(compactBoxes == (try flattenedBoxes(exploded)))
     }
 
-    @Test func instanceMoveAndUndoUpdateFlattenedBounds() {
+    @Test func instanceMoveAndUndoUpdateFlattenedBounds() throws {
         let child = LayoutCell(name: "UNIT", shapes: [
             LayoutShape(
                 layer: m1,
@@ -57,10 +57,10 @@ struct HierarchyEditingTests {
 
         viewModel.selectedInstanceID = instance.id
         viewModel.moveSelectedInstance(by: LayoutPoint(x: 2, y: 3))
-        #expect(flattenedBoxes(viewModel.editor.document).first?.origin == LayoutPoint(x: 2, y: 3))
+        #expect(try flattenedBoxes(viewModel.editor.document).first?.origin == LayoutPoint(x: 2, y: 3))
 
         viewModel.undo()
-        #expect(flattenedBoxes(viewModel.editor.document).first?.origin == .zero)
+        #expect(try flattenedBoxes(viewModel.editor.document).first?.origin == .zero)
     }
 
     @Test func nestedInstanceOnlyCellProducesSelectableBounds() throws {
@@ -103,7 +103,7 @@ struct HierarchyEditingTests {
         #expect(viewModel.selectInstance(at: LayoutPoint(x: 7.5, y: 10.5)) == instance.id)
     }
 
-    @Test func explodeArrayReplacesRepetitionWithIndividualInstances() {
+    @Test func explodeArrayReplacesRepetitionWithIndividualInstances() throws {
         let child = LayoutCell(name: "UNIT", shapes: [
             LayoutShape(
                 layer: m1,
@@ -125,7 +125,7 @@ struct HierarchyEditingTests {
         )
         let top = LayoutCell(name: "TOP", instances: [repeated])
         let document = LayoutDocument(name: "hier", cells: [child, top], topCellID: top.id)
-        let before = flattenedBoxes(document)
+        let before = try flattenedBoxes(document)
         let viewModel = LayoutEditorViewModel(document: document, tech: .standard())
 
         viewModel.selectedInstanceID = repeated.id
@@ -134,7 +134,7 @@ struct HierarchyEditingTests {
         let cell = viewModel.editor.document.cell(withID: top.id)
         #expect(cell?.instances.count == 4)
         #expect(cell?.instances.allSatisfy { $0.repetition == nil } == true)
-        #expect(flattenedBoxes(viewModel.editor.document) == before)
+        #expect(try flattenedBoxes(viewModel.editor.document) == before)
     }
 
     // MARK: - Edit in place
@@ -167,7 +167,7 @@ struct HierarchyEditingTests {
         reference.selectedShapeIDs = [childShape.id]
         reference.moveSelectedShapes(by: LayoutPoint(x: 2, y: 3))
         reference.navigateBack()
-        let referenceBoxes = sortedBoxes(reference.flattenedDocumentShapes())
+        let referenceBoxes = sortedBoxes(try reference.flattenedDocumentShapes())
 
         // In place: same edit through the XA occurrence, with the move
         // vector given in VIEW space (XA is translation-only, so the view
@@ -179,12 +179,12 @@ struct HierarchyEditingTests {
         viewModel.selectedShapeIDs = [childShape.id]
         viewModel.moveSelectedShapes(by: LayoutPoint(x: 2, y: 3))
 
-        #expect(sortedBoxes(viewModel.flattenedDocumentShapes()) == referenceBoxes)
+        #expect(sortedBoxes(try viewModel.flattenedDocumentShapes()) == referenceBoxes)
         #expect(!viewModel.inPlaceVerificationPending, "discrete edits re-verify immediately")
         viewModel.exitInPlaceEdit()
         #expect(!viewModel.isEditingInPlace)
         viewModel.undo()
-        #expect(sortedBoxes(viewModel.flattenedDocumentShapes()) == flattenedBoxes(document))
+        #expect(sortedBoxes(try viewModel.flattenedDocumentShapes()) == (try flattenedBoxes(document)))
     }
 
     /// Pointer input maps through a rotated occurrence: adding a rectangle
@@ -300,7 +300,7 @@ struct HierarchyEditingTests {
             topCellID: top.id
         )
         let viewModel = LayoutEditorViewModel(document: document, tech: .standard())
-        let before = sortedBoxes(viewModel.flattenedDocumentShapes())
+        let before = sortedBoxes(try viewModel.flattenedDocumentShapes())
 
         viewModel.selectedInstanceID = instance.id
         viewModel.flattenSelectedInstance()
@@ -308,7 +308,7 @@ struct HierarchyEditingTests {
         let topCell = try #require(viewModel.editor.document.cell(withID: top.id))
         #expect(topCell.instances.isEmpty)
         #expect(topCell.shapes.count == 2, "child shape + grandchild shape materialize")
-        #expect(sortedBoxes(viewModel.flattenedDocumentShapes()) == before)
+        #expect(sortedBoxes(try viewModel.flattenedDocumentShapes()) == before)
         #expect(
             viewModel.editor.document.cell(withID: child.id) != nil,
             "flatten copies content; the source cell stays"
@@ -316,7 +316,7 @@ struct HierarchyEditingTests {
 
         viewModel.undo()
         #expect(viewModel.editor.document.cell(withID: top.id)?.instances.count == 1)
-        #expect(sortedBoxes(viewModel.flattenedDocumentShapes()) == before)
+        #expect(sortedBoxes(try viewModel.flattenedDocumentShapes()) == before)
     }
 
     @Test func makeCellFromSelectionIsTheInverseOfFlatten() throws {
@@ -341,7 +341,7 @@ struct HierarchyEditingTests {
         let top = LayoutCell(name: "TOP", shapes: [kept, groupedA, groupedB])
         let document = LayoutDocument(name: "group", cells: [top], topCellID: top.id)
         let viewModel = LayoutEditorViewModel(document: document, tech: .standard())
-        let before = sortedBoxes(viewModel.flattenedDocumentShapes())
+        let before = sortedBoxes(try viewModel.flattenedDocumentShapes())
 
         viewModel.selectedShapeIDs = [groupedA.id, groupedB.id]
         let newCellID = viewModel.makeCellFromSelection(name: "GROUP")
@@ -350,17 +350,17 @@ struct HierarchyEditingTests {
         let topCell = try #require(viewModel.editor.document.cell(withID: top.id))
         #expect(topCell.shapes.count == 1)
         #expect(topCell.instances.count == 1)
-        #expect(sortedBoxes(viewModel.flattenedDocumentShapes()) == before)
+        #expect(sortedBoxes(try viewModel.flattenedDocumentShapes()) == before)
 
         // The new instance is selected; flattening it restores the host.
         viewModel.flattenSelectedInstance()
         let restored = try #require(viewModel.editor.document.cell(withID: top.id))
         #expect(restored.shapes.count == 3)
         #expect(restored.instances.isEmpty)
-        #expect(sortedBoxes(viewModel.flattenedDocumentShapes()) == before)
+        #expect(sortedBoxes(try viewModel.flattenedDocumentShapes()) == before)
     }
 
-    @Test func deleteSelectedInstanceRemovesItAndUndoRestores() {
+    @Test func deleteSelectedInstanceRemovesItAndUndoRestores() throws {
         let child = LayoutCell(name: "UNIT", shapes: [
             LayoutShape(
                 layer: m1,
@@ -380,11 +380,11 @@ struct HierarchyEditingTests {
 
         #expect(viewModel.editor.document.cell(withID: top.id)?.instances.isEmpty == true)
         #expect(viewModel.selectedInstanceID == nil)
-        #expect(flattenedBoxes(viewModel.editor.document).isEmpty)
+        #expect(try flattenedBoxes(viewModel.editor.document).isEmpty)
 
         viewModel.undo()
         #expect(viewModel.editor.document.cell(withID: top.id)?.instances.count == 1)
-        #expect(flattenedBoxes(viewModel.editor.document).first?.origin == .zero)
+        #expect(try flattenedBoxes(viewModel.editor.document).first?.origin == .zero)
     }
 
     /// A shape selection takes precedence: the unified delete must never
@@ -438,9 +438,9 @@ struct HierarchyEditingTests {
         #expect(viewModel.editor.document.cell(withID: child.id)?.instances.isEmpty == true)
     }
 
-    private func flattenedBoxes(_ document: LayoutDocument) -> [LayoutRect] {
+    private func flattenedBoxes(_ document: LayoutDocument) throws -> [LayoutRect] {
         let viewModel = LayoutEditorViewModel(document: document, tech: .standard())
-        return sortedBoxes(viewModel.flattenedDocumentShapes())
+        return sortedBoxes(try viewModel.flattenedDocumentShapes())
     }
 
     private func sortedBoxes(_ shapes: [LayoutShape]) -> [LayoutRect] {

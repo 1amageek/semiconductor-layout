@@ -100,12 +100,11 @@ extension LayoutEditorViewModel {
                 let instance = cell.instances[index]
                 guard instance.repetition != nil else { return }
                 let exploded = instance.occurrenceTransforms().enumerated().map { offset, transform in
-                    LayoutInstance(
-                        cellID: instance.cellID,
-                        name: "\(instance.name)_\(offset)",
-                        transform: transform,
-                        terminalNetIDs: instance.terminalNetIDs
-                    )
+                    var copy = LayoutInstance(cellID: instance.cellID, name: "\(instance.name)_\(offset)",
+                        transform: transform, terminalNetIDs: instance.terminalNetIDs,
+                        sourceProperties: instance.sourceProperties)
+                    copy.properties = instance.properties
+                    return copy
                 }
                 cell.instances.remove(at: index)
                 cell.instances.insert(contentsOf: exploded, at: index)
@@ -127,34 +126,34 @@ extension LayoutEditorViewModel {
     public func flattenSelectedInstance() {
         guard let hostCellID = editTargetCellID, let selectedInstanceID else { return }
         do {
-            try editor.perform { doc in
-                guard var host = doc.cell(withID: hostCellID) else {
-                    throw LayoutCoreError.cellNotFound(hostCellID)
-                }
-                guard let index = host.instances.firstIndex(where: { $0.id == selectedInstanceID }) else {
-                    throw LayoutCoreError.instanceNotFound(selectedInstanceID)
-                }
-                let instance = host.instances[index]
-                guard let child = doc.cell(withID: instance.cellID) else {
-                    throw LayoutCoreError.cellNotFound(instance.cellID)
-                }
-                var content = FlattenedContent()
-                for transform in instance.occurrenceTransforms() {
-                    Self.collectFlattenedContent(
-                        of: child,
-                        in: doc,
-                        transforms: [transform],
-                        depth: 0,
-                        into: &content
-                    )
-                }
-                host.shapes.append(contentsOf: content.shapes)
-                host.vias.append(contentsOf: content.vias)
-                host.labels.append(contentsOf: content.labels)
-                host.pins.append(contentsOf: content.pins)
-                host.instances.remove(at: index)
-                doc.updateCell(host)
+            let doc = editor.document
+            guard var host = doc.cell(withID: hostCellID) else {
+                throw LayoutCoreError.cellNotFound(hostCellID)
             }
+            guard let index = host.instances.firstIndex(where: { $0.id == selectedInstanceID }) else {
+                throw LayoutCoreError.instanceNotFound(selectedInstanceID)
+            }
+            let instance = host.instances[index]
+            guard let child = doc.cell(withID: instance.cellID) else {
+                throw LayoutCoreError.cellNotFound(instance.cellID)
+            }
+            var content = FlattenedContent()
+            for transform in instance.occurrenceTransforms() {
+                try Self.collectFlattenedContent(
+                    of: child,
+                    in: doc,
+                    transforms: [transform],
+                    terminalNetIDs: instance.terminalNetIDs,
+                    ancestors: [hostCellID],
+                    into: &content
+                )
+            }
+            host.shapes.append(contentsOf: content.shapes)
+            host.vias.append(contentsOf: content.vias)
+            host.labels.append(contentsOf: content.labels)
+            host.pins.append(contentsOf: content.pins)
+            host.instances.remove(at: index)
+            editor.perform { $0.updateCell(host) }
             self.selectedInstanceID = nil
             resyncAfterInstanceEdit()
         } catch {
@@ -213,72 +212,57 @@ extension LayoutEditorViewModel {
         in document: LayoutDocument,
         transforms: [LayoutTransform],
         terminalNetIDs: [String: UUID] = [:],
-        depth: Int,
+        ancestors: Set<UUID> = [],
         into content: inout FlattenedContent
-    ) {
-        guard depth < 10 else { return }
-        func mapPoint(_ point: LayoutPoint) -> LayoutPoint {
-            var mapped = point
-            for transform in transforms.reversed() {
-                mapped = transform.apply(to: mapped)
+    ) throws {
+        // Stack frames own their ancestry and pose; complete collection is staged
+        // locally so a missing descendant or cycle cannot publish partial content.
+        var staged = FlattenedContent()
+        var stack: [(LayoutCell, [LayoutTransform], [String: UUID], Set<UUID>)] =
+            [(cell, transforms, terminalNetIDs, ancestors)]
+        while let (current, poses, bindings, ancestry) = stack.popLast() {
+            guard !ancestry.contains(current.id) else {
+                throw LayoutCoreError.instanceCycle(parentCellID: current.id, childCellID: current.id)
             }
-            return mapped
-        }
-        for shape in cell.shapes {
-            var geometry = shape.geometry
-            for transform in transforms.reversed() {
-                geometry = geometry.transformed(by: transform)
+            var path = ancestry
+            path.insert(current.id)
+            for shape in current.shapes {
+                var geometry = shape.geometry
+                for pose in poses.reversed() { geometry = geometry.transformed(by: pose) }
+                staged.shapes.append(LayoutShape(id: poses.isEmpty ? shape.id : UUID(), layer: shape.layer, netID: shape.netID,
+                    geometry: geometry, properties: shape.properties, sourceProperties: shape.sourceProperties))
             }
-            content.shapes.append(LayoutShape(
-                layer: shape.layer,
-                netID: shape.netID,
-                geometry: geometry,
-                properties: shape.properties
-            ))
-        }
-        for via in cell.vias {
-            let transformed = via.transformed(by: transforms)
-            content.vias.append(LayoutVia(
-                viaDefinitionID: via.viaDefinitionID,
-                position: transformed.position,
-                netID: via.netID,
-                geometryTransforms: transformed.geometryTransforms
-            ))
-        }
-        for label in cell.labels {
-            content.labels.append(LayoutLabel(
-                text: label.text,
-                position: mapPoint(label.position),
-                layer: label.layer
-            ))
-        }
-        for pin in cell.pins {
-            let transformed = pin.transformed(by: transforms)
-            content.pins.append(LayoutPin(
-                name: pin.name,
-                position: transformed.position,
-                size: transformed.size,
-                layer: pin.layer,
-                // The instance terminal binding overrides the child
-                // pin's own net at this occurrence — same semantics as
-                // the connectivity flatten.
-                netID: terminalNetIDs[pin.name] ?? pin.netID,
-                role: pin.role
-            ))
-        }
-        for instance in cell.instances {
-            guard let child = document.cell(withID: instance.cellID) else { continue }
-            for occurrence in instance.occurrenceTransforms() {
-                collectFlattenedContent(
-                    of: child,
-                    in: document,
-                    transforms: transforms + [occurrence],
-                    terminalNetIDs: instance.terminalNetIDs,
-                    depth: depth + 1,
-                    into: &content
-                )
+            for via in current.vias {
+                let world = via.transformed(by: poses)
+                staged.vias.append(LayoutVia(viaDefinitionID: world.viaDefinitionID,
+                    position: world.position, netID: world.netID, geometryTransforms: world.geometryTransforms,
+                    properties: world.properties, sourceProperties: world.sourceProperties))
+            }
+            for label in current.labels {
+                let world = label.transformed(by: poses)
+                staged.labels.append(LayoutLabel(text: world.text, position: world.position, layer: world.layer,
+                    netID: world.netID, transform: world.transform, properties: world.properties,
+                    sourceProperties: world.sourceProperties))
+            }
+            for pin in current.pins {
+                let world = pin.transformed(by: poses)
+                staged.pins.append(LayoutPin(name: world.name, position: world.position, size: world.size,
+                    layer: world.layer, netID: bindings[pin.name] ?? world.netID, role: world.role,
+                    direction: world.direction, sourceProperties: world.sourceProperties))
+            }
+            for instance in current.instances.reversed() {
+                guard let child = document.cell(withID: instance.cellID) else {
+                    throw LayoutCoreError.cellNotFound(instance.cellID)
+                }
+                for occurrence in instance.occurrenceTransforms().reversed() {
+                    stack.append((child, poses + [occurrence], instance.terminalNetIDs, path))
+                }
             }
         }
+        content.shapes.append(contentsOf: staged.shapes)
+        content.vias.append(contentsOf: staged.vias)
+        content.labels.append(contentsOf: staged.labels)
+        content.pins.append(contentsOf: staged.pins)
     }
 
     public func navigateToBreadcrumb(index: Int) {

@@ -695,8 +695,8 @@ public struct LayoutCommandRunner: LayoutCommandRunning {
         let firstProperties = splitProperties(from: shape, part: "first")
         let secondProperties = splitProperties(from: shape, part: "second")
         return (
-            LayoutShape(id: payload.firstShapeID, layer: shape.layer, netID: shape.netID, geometry: firstGeometry, properties: firstProperties),
-            LayoutShape(id: payload.secondShapeID, layer: shape.layer, netID: shape.netID, geometry: secondGeometry, properties: secondProperties)
+            LayoutShape(id: payload.firstShapeID, layer: shape.layer, netID: shape.netID, geometry: firstGeometry, properties: firstProperties, sourceProperties: shape.sourceProperties),
+            LayoutShape(id: payload.secondShapeID, layer: shape.layer, netID: shape.netID, geometry: secondGeometry, properties: secondProperties, sourceProperties: shape.sourceProperties)
         )
     }
 
@@ -1463,7 +1463,7 @@ public struct LayoutCommandRunner: LayoutCommandRunning {
                 layer: shape.layer,
                 netID: mappedNetID(shape.netID, bindings: netBindings),
                 geometry: transformedGeometry(shape.geometry, transforms: transforms),
-                properties: shape.properties
+                properties: shape.properties, sourceProperties: shape.sourceProperties
             ))
         }
         for via in cell.vias {
@@ -1473,16 +1473,19 @@ public struct LayoutCommandRunner: LayoutCommandRunning {
                 viaDefinitionID: via.viaDefinitionID,
                 position: transformed.position,
                 netID: mappedNetID(via.netID, bindings: netBindings),
-                geometryTransforms: transformed.geometryTransforms
+                geometryTransforms: transformed.geometryTransforms,
+                properties: transformed.properties, sourceProperties: transformed.sourceProperties
             ))
         }
         for label in cell.labels {
+            let transformed = label.transformed(by: transforms)
             content.labels.append(LayoutLabel(
                 id: try deterministicUUID(kind: "label", parts: idPath + [cell.id.uuidString, label.id.uuidString]),
                 text: label.text,
-                position: transformedPoint(label.position, transforms: transforms),
+                position: transformed.position,
                 layer: label.layer,
-                netID: mappedNetID(label.netID, bindings: netBindings)
+                netID: mappedNetID(label.netID, bindings: netBindings),
+                transform: transformed.transform, properties: label.properties, sourceProperties: label.sourceProperties
             ))
         }
         for pin in cell.pins {
@@ -1494,7 +1497,7 @@ public struct LayoutCommandRunner: LayoutCommandRunning {
                 size: transformed.size,
                 layer: pin.layer,
                 netID: terminalNetIDs[pin.name] ?? mappedNetID(pin.netID, bindings: netBindings),
-                role: pin.role
+                role: pin.role, direction: pin.direction, sourceProperties: pin.sourceProperties
             ))
         }
 

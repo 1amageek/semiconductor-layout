@@ -96,13 +96,13 @@ struct FinishNetTests {
         ))
         document.updateCell(cell)
         let viewModel = LayoutEditorViewModel(document: document, tech: Self.makeTech())
-        let flattenBefore = viewModel.flattenedDocumentShapes().count
+        let flattenBefore = try viewModel.flattenedDocumentShapes().count
 
         let finished = viewModel.finishNet(netID)
 
         #expect(!finished)
         #expect(viewModel.lastError != nil, "the refusal must carry its reason")
-        #expect(viewModel.flattenedDocumentShapes().count == flattenBefore,
+        #expect(try viewModel.flattenedDocumentShapes().count == flattenBefore,
                 "a refused finish-net must not touch the document")
         #expect(viewModel.connectivityAnalysis?.flylines.count == 1)
     }

@@ -47,7 +47,7 @@ struct EditorDogfoodTests {
         // 3. Name the terminals: a label straight on each terminal bar
         //    (the annotation pass matches flattened geometry), no helper
         //    geometry at all. finish-net does ALL the wiring.
-        let pins = viewModel.flattenedDocumentPins()
+        let pins = try viewModel.flattenedDocumentPins()
         func nameTerminal(_ label: String, _ name: String, near x: Double) throws {
             let pin = try #require(
                 pins.filter { $0.name == name }

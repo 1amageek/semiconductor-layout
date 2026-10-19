@@ -126,10 +126,10 @@ struct DEFCellPinResolver {
 
     private func admittedPort(_ pin: LEFPinDef, units: Double) throws -> (SourceRectangle, LayoutLayerID) {
         // FIXME(INCOMPLETE_IMPLEMENTATION): LayoutPin has one single-layer rectangular surface.
-        // Bound master import must reject multiple rectangles/layers, polygons and named vias
+        // Bound master import must reject multiple rectangles/layers, polygons, paths and named vias
         // until their full port geometry can be retained and captured without envelopes.
         guard pin.ports.count == 1, let port = pin.ports.first, port.rects.count == 1,
-              port.polygons.isEmpty, port.vias.isEmpty, let rect = port.rects.first,
+              port.polygons.isEmpty, port.paths.isEmpty, port.vias.isEmpty, let rect = port.rects.first,
               rect.mask == nil, let library else {
             throw LayoutIOError.unsupportedSourcePin("Pin '\(pin.name)' requires one unmasked single-layer RECT PORT")
         }

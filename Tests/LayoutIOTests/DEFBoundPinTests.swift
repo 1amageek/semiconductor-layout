@@ -136,7 +136,7 @@ struct DEFBoundPinTests {
         #expect(bindingNames.last?["Y"] == "N")
     }
 
-    @Test(arguments: ["missing-master", "duplicate-master", "missing-pin", "duplicate-pin", "missing-size", "nonzero-origin", "multi-rect", "multi-layer", "polygon", "via", "direction", "zero-wildcard"])
+    @Test(arguments: ["missing-master", "duplicate-master", "missing-pin", "duplicate-pin", "missing-size", "nonzero-origin", "multi-rect", "multi-layer", "polygon", "path", "via", "direction", "zero-wildcard"])
     func unsupportedOrUnresolvedSourceFails(_ mode: String) throws {
         var selected = try library(), bytes = componentSource()
         switch mode {
@@ -149,6 +149,7 @@ struct DEFBoundPinTests {
         case "multi-rect": selected.macros[0].pins[0].ports[0].rects.append(.init(x1: 0, y1: 0, x2: 0.2, y2: 0.2))
         case "multi-layer": selected.macros[0].pins[0].ports.append(.init(layerName: "metV", rects: [.init(x1: 0, y1: 0, x2: 0.2, y2: 0.2)]))
         case "polygon": selected.macros[0].pins[0].ports[0].polygons = [[.init(x: 0, y: 0), .init(x: 1, y: 0), .init(x: 1, y: 1)]]
+        case "path": selected.macros[0].pins[0].ports[0].paths = [.init(width: 0.2, points: [.init(x: 0, y: 0), .init(x: 1, y: 0)])]
         case "via": selected.macros[0].pins[0].ports[0].vias = [.init(viaName: "hv", point: .init(x: 0, y: 0))]
         case "direction": selected.macros[0].pins[0].direction = nil
         default: bytes = componentSource(connection: "( * missing )")

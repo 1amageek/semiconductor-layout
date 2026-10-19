@@ -43,6 +43,18 @@ identity and source ID while retaining occurrence-specific local transforms.
 Pin extents follow the same hierarchy. Bounding boxes remain a development
 approximation for arbitrary angles, not exact source geometry.
 
+### Exact-only capture failure diagnostics
+`LayoutDRCService.runChecked` preserves the original typed conductor capture
+cause when context preparation fails. The nonthrowing `run` maps
+`decompositionFailed(.unsupportedNonManhattanGeometry)` to the existing
+`drc.unsupported_exact_geometry` diagnostic in exact-only mode, including the
+cause in its message. This classification happens before the generic operation
+failure mapping; it does not retry capture or change geometry admission.
+Development mode and other capture causes retain their operation-failure
+diagnostic. [LayoutDRCCaptureFailureTests](../../Tests/LayoutAutoGenTests/LayoutDRCCaptureFailureTests.swift)
+checks typed cause preservation, mode-specific refusal, supported geometry and
+distinct decomposition resource failure.
+
 ### Production consumer migration
 This table is the single migration matrix. Each consumer must preserve every
 individual cut and metal band, actual path coverage, and scoped terminal labels.

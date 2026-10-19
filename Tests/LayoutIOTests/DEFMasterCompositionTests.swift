@@ -62,6 +62,21 @@ struct DEFMasterCompositionTests {
         #expect(child.shapes.map(\.layer.name) == ["ACTIVE", "POLY", "NIMP"])
         #expect(master.shapes.allSatisfy { $0.netID != nil })
     }
+    @Test func retainedMasterTextPoseAndLibraryMetadataAreCanonical() throws {
+        var source = try mask()
+        source.metadata = ["source": "retained-master"]
+        source.cells[0].elements[2] = .text(.init(layer: 1,
+            transform: .init(mirrorX: true, magnification: 2, angle: 90),
+            position: .init(x: 200, y: 200), string: "posed",
+            properties: [.init(attribute: 7, value: "raw=label")]))
+        let converter = MaskDataFormatConverter(tech: .sampleProcess(), standardCellLibrary: try lef(), standardCellLibraryMask: source)
+        let document = try converter.importFromData(def(), format: .def)
+        #expect(document.metadata == source.metadata)
+        let label = try #require(document.cells.first { $0.name == "INV" }?.labels.first)
+        #expect(label.transform.rotationDegrees == 90 && label.transform.mirrorY && label.transform.magnification == 2)
+        #expect(label.sourceProperties == [.init(attribute: 7, value: "raw=label")])
+    }
+
     @Test(arguments: ["N", "S", "E", "W", "FN", "FS", "FE", "FW"])
     func eightPosesRetainNativeBodyHierarchyAndStandardGDS(_ pose: String) throws {
         let matrices: [String: (Int32, Int32, Int32, Int32)] = [
@@ -104,7 +119,7 @@ struct DEFMasterCompositionTests {
         #expect(try Data(contentsOf: defOutput) == sentinel)
     }
 
-    @Test(arguments: ["missing", "duplicate", "missing-child", "duplicate-child", "cycle", "top-collision", "units", "lef-units", "tech-units", "layer", "ambiguous-layer", "size", "origin", "port", "duplicate-port", "crossed-port", "terminal-alias", "text-pose", "empty"])
+    @Test(arguments: ["missing", "duplicate", "missing-child", "duplicate-child", "cycle", "top-collision", "units", "lef-units", "tech-units", "layer", "ambiguous-layer", "size", "origin", "port", "duplicate-port", "crossed-port", "terminal-alias", "invalid-text-pose", "empty"])
     func incompatibleRetainedSourceFailsAtomically(_ mode: String) throws {
         var source = try mask(), library = try lef(), tech = LayoutTechDatabase.sampleProcess()
         switch mode {
@@ -126,7 +141,7 @@ struct DEFMasterCompositionTests {
         case "crossed-port": source.cells[0].elements[0] = .boundary(.init(layer: 1, datatype: 0, points: [
             .init(x: 100, y: 100), .init(x: 300, y: 300), .init(x: 100, y: 300), .init(x: 300, y: 100), .init(x: 100, y: 100)]))
         case "terminal-alias": library.macros[0].pins[1].ports = library.macros[0].pins[0].ports
-        case "text-pose": source.cells[0].elements[2] = .text(.init(layer: 1, transform: .init(angle: 90), position: .init(x: 200, y: 200), string: "rotated"))
+        case "invalid-text-pose": source.cells[0].elements[2] = .text(.init(layer: 1, transform: .init(magnification: 0, angle: 90), position: .init(x: 200, y: 200), string: "invalid"))
         case "empty": source.cells[0].elements = []
         default: Issue.record("Unknown fixture mode"); return
         }

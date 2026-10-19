@@ -132,10 +132,29 @@ For a bounded verification run, invoke the eight test targets separately with
 shared scheme for the small editor API/resource shard. This keeps compilation and runner shutdown attributable
 to a single target while preserving the package-wide test surface.
 
-The package requires Swift 6.3 or later and macOS 26 or later. The package has
-local development dependencies on `CircuiteFoundation`, `swift-mask-data`, and
-`SignoffToolSupport`; downstream users should provide those package products
-through Swift Package Manager.
+The package requires Swift 6.3 or later and macOS 26 or later. The current
+prerequisite candidate uses the public exact CircuiteFoundation, swift-mask-data
+and SignoffToolSupport source floor documented in
+[DESIGN.md](DESIGN.md#public-prerequisite-dependency-floor), resolved through
+canonical HTTPS SwiftPM URLs without local overrides. Native qualification uses
+the fixed Swift 6.4.0 release compiler and original focused Core/Tech/Verify/IO
+contracts; it does not establish Metal/editor or whole-package qualification.
 
 See `DESIGN.md`, `REQUIREMENTS.md`, and `GOAL_STATUS.md` for the implementation
 contract and the hand-off boundary for domain-specific agents.
+
+## Retained Technology Source Admission
+
+The public mask dependency `67410f834bdfa8a098c2ec0bfe3675210f658277`
+preserves the original required `83c9260` implementation. LayoutIO retains
+oxide-scoped antenna statements and ordered qualified cut-layer enclosures
+through the source IR loader. Its existing model conversion refuses these
+facts with `unsupportedTechnologyAntenna` or `unsupportedTechnologyEnclosure`
+before constructing an unsupported physical-rule model. Source retention does
+not grant physical-rule application, and no declaration is erased to admit it.
+The mask legacy enclosure view and JSON migration remain owned by its
+[Technology Enclosure design](https://github.com/1amageek/swift-mask-data/blob/67410f834bdfa8a098c2ec0bfe3675210f658277/Sources/TechIR/TechnologyEnclosure/DESIGN.md).
+
+The finite native consumer profile includes the original antenna/enclosure
+source-loader and typed-refusal tests alongside geometry/path/pin/units/via
+controls. It changes no production implementation, guard, assertion or fixture.

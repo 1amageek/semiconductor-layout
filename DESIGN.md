@@ -130,3 +130,82 @@ Source-bound DEF root terminal preservation in standard mask output is owned by
 [LayoutIO](Sources/LayoutIO/DESIGN.md). The caller supplies actual pin metal and
 canonical net incidence; the adapter guarantees exact paired geometry/text
 admission. Host composition and actual TOP LVS proof remain upper-layer owners.
+
+## Historical dependency revision compatibility
+
+Mask `83c926044838fe12f579bc9d2526a8e55899fa60` adds a separate explicit-source
+DEF intake profile. LayoutIO continues to consume the ordinary DEF reader through
+`MaskDataFormatConverter`; it does not grant routed PEX source admission from that
+document. The lower [DEF contract](../swift-mask-data/Sources/DEF/DESIGN.md) owns
+units provenance and strict net-clause rejection. Native LayoutIO DEF import,
+export and typed refusal regression verifies compatibility with this exact pin;
+no geometry, extraction law or qualification policy changes here.
+
+Foundation `c952ac5ebe3c21bf0cbd6d6ac239130efd732b3a` preserves the consumed
+Core, Foundation conversion and Crypto source trees; its platform-link addition
+applies only to Linux. LayoutCommands consumes FileSystem through
+LocalArtifactReferencer, whose macOS path retains the prior contract.
+Mask `272a877aeb43cc9688e0fc6ebfda3c20b0a63353` preserves production and test
+sources from `c00511a`. This package's production and test sources remain unchanged
+from `f66c9b0`. Native adoption exercises standard DEF source-port conversion,
+GDS byte reimport and typed source-grid refusal before atomic publication through
+existing APIs and the actual CLI. Original geometry and independent-oracle proof
+retains its original scope. Exact dependency graph, source hashes and execution
+results belong to the
+[compatibility evidence](../.verification/runs/s3-stageIII-20261013-2e1f3af7/s3m-layout/completion.json).
+This adoption establishes macOS CPU compatibility, not Metal, process or release
+qualification.
+
+## Source Distribution Boundary
+
+The root MIT license applies to this package's owned source and documentation,
+with explicit owner authorization. Third-party source, dependency licenses,
+external tools, model/PDK inputs and their original notices retain their own
+terms; this grant does not relicense those materials. Existing source and
+resource bytes and any third-party headers remain intact.
+
+This isolated source selection does not establish dependency availability,
+execution qualification or process/signoff readiness. Dependency revision
+alignment and the consuming public-graph verification are separate gates.
+
+## Public Prerequisite Dependency Floor
+
+The root manifest selects the following public exact source revisions. This
+adoption retains every production/test/resource byte from selected source
+`dff91543bde691909418d87a784ca2412323048b`; only the manifest, generated lock,
+distribution documentation and authorized owned-code license may differ.
+
+| Dependency | Exact source revision |
+|---|---|
+| CircuiteFoundation | `5f132c58209123433e0e479e1ea61096e46061ba` |
+| swift-mask-data | `67410f834bdfa8a098c2ec0bfe3675210f658277` |
+| SignoffToolSupport | `e15ea6cd60ca1957297aafbba839e51a478d735e` |
+
+A fresh canonical HTTPS SwiftPM resolution must retain only source-control
+checkouts at the selected revisions, with no mirrors, edited or path overrides.
+The resolved lock owns the actual transitive Crypto/ASN1 selection.
+
+The native prerequisite gate builds LayoutCore, LayoutTech, LayoutVerify and
+LayoutIO through their actual original test products. Focused geometry, signed
+path, pin direction, units, via placement/contact capture, standard-byte
+roundtrip and typed-refusal tests establish the consumed contracts. Their
+original assertions and fixture bytes are unchanged. This finite CPU scope
+does not establish Metal/editor execution, all format/backend behavior,
+foundry qualification or whole-package production readiness. The existing
+historical dependency notes retain their original revision/evidence bindings.
+
+## Retained Technology Source Admission
+
+The public mask dependency `67410f834bdfa8a098c2ec0bfe3675210f658277`
+preserves the original required `83c9260` implementation. LayoutIO retains
+oxide-scoped antenna statements and ordered qualified cut-layer enclosures
+through the source IR loader. Its existing model conversion refuses these
+facts with `unsupportedTechnologyAntenna` or `unsupportedTechnologyEnclosure`
+before constructing an unsupported physical-rule model. Source retention does
+not grant physical-rule application, and no declaration is erased to admit it.
+The mask legacy enclosure view and JSON migration remain owned by its
+[Technology Enclosure design](https://github.com/1amageek/swift-mask-data/blob/67410f834bdfa8a098c2ec0bfe3675210f658277/Sources/TechIR/TechnologyEnclosure/DESIGN.md).
+
+The finite native consumer profile includes the original antenna/enclosure
+source-loader and typed-refusal tests alongside geometry/path/pin/units/via
+controls. It changes no production implementation, guard, assertion or fixture.

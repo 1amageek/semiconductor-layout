@@ -97,9 +97,9 @@ struct GoalCommandTests {
         .finishAllNets,
     ]
 
-    private static func stamps(_ viewModel: LayoutEditorViewModel) -> [String: Int] {
+    private static func stamps(_ viewModel: LayoutEditorViewModel) throws -> [String: Int] {
         var result: [String: Int] = [:]
-        for shape in viewModel.flattenedDocumentShapes() {
+        for shape in try viewModel.flattenedDocumentShapes() {
             let box = LayoutGeometryAnalysis.boundingBox(for: shape.geometry)
             let key = String(
                 format: "%@|%.3f|%.3f|%.3f|%.3f",
@@ -124,7 +124,7 @@ struct GoalCommandTests {
         #expect(last.opensAfter == 0)
     }
 
-    @Test func replayIsDeterministicAcrossFreshEditors() {
+    @Test func replayIsDeterministicAcrossFreshEditors() throws {
         let first = LayoutEditorViewModel(document: Self.fixture(), tech: Self.makeTech())
         let second = LayoutEditorViewModel(document: Self.fixture(), tech: Self.makeTech())
         // Different documents (fresh UUIDs) but identical geometry and
@@ -132,7 +132,7 @@ struct GoalCommandTests {
         first.replay(Self.script)
         second.replay(Self.script)
 
-        #expect(Self.stamps(first) == Self.stamps(second))
+        #expect(try Self.stamps(first) == (try Self.stamps(second)))
         #expect(first.goalLog.map(\.succeeded) == second.goalLog.map(\.succeeded))
         #expect(first.goalLog.map(\.violationsAfter) == second.goalLog.map(\.violationsAfter))
         #expect(first.goalLog.map(\.opensAfter) == second.goalLog.map(\.opensAfter))

@@ -130,7 +130,7 @@ struct LayoutEditorViewModelRenderPlanTests {
             "\(context): a laid-out canvas with an active cell must plan",
             sourceLocation: sourceLocation
         )
-        let fresh = LayoutRenderIndex(shapes: viewModel.flattenedDocumentShapes())
+        let fresh = LayoutRenderIndex(shapes: try viewModel.flattenedDocumentShapes())
             .plan(
                 viewport: viewport(of: viewModel),
                 pixelsPerMicron: Double(viewModel.zoom)

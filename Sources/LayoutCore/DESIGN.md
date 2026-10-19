@@ -50,3 +50,35 @@ Canonical pins represent one exact single-layer rectangle and an optional typed
 source fact independent of the electrical role; missing direction is not coerced.
 Pin transforms and JSON retain direction. More complex port geometry is not
 represented by a bounding box; source adapters must reject it before publication.
+
+### Standard interchange state
+Canonical values retain ordered `LayoutProperty` source records (attribute and
+string value) alongside the existing editable named-property dictionaries. Raw
+records preserve duplicate order and attributes. The named projection uses the
+existing last-value rule; export keeps untouched records and updates/removes all
+records for an explicitly edited key, retaining their attributes. New dictionary
+keys become named attribute-zero records. No source property cache is shared.
+Labels retain a translation-free affine text transform and properties; instances
+retain source properties independently of their editable name. Library metadata
+is a document-owned string dictionary. JSON decodes missing additive fields using
+legacy defaults. These values remain unconditionally Sendable on every target.
+
+`LayoutCoordinatePolicy` owns standard-output grid intent: newly constructed and
+legacy JSON documents keep nearest-DBU quantization; standard imports select exact
+grid preservation. Callers may explicitly choose nearest quantization. Exact export
+requires reconstruction on the selected DBU grid (allowing arithmetic noise up to
+four ULPs in the multiplied value, as in the existing signed-extension mapping),
+and rejects meaningful fractional coordinates before publishing bytes.
+
+Source-bound pins retain the raw properties of their paired terminal TEXT record.
+Those records travel through JSON and pin transforms; LayoutIO reconciles typed
+terminal metadata without deleting other source records or attributes.
+
+Raw-aware initializers derive the named projection when the caller omits it; an
+explicit dictionary, including empty, is an edit intent. Legacy initializer
+signatures and defaults remain callable.
+
+Cell sourceProperties denote actual standard mask CELL records. Derived DEF/LEF
+bookkeeping belongs to the editable canonical dictionary without claiming raw
+CELL provenance. [LayoutIO](../LayoutIO/DESIGN.md) owns each format projection;
+raw records and library metadata remain source facts across that boundary.

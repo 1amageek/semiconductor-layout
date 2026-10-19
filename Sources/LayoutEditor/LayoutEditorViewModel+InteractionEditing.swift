@@ -262,64 +262,23 @@ extension LayoutEditorViewModel {
 
     /// All pins of the active cell hierarchy at their flattened positions
     /// — the terminals a wiring or SDL flow targets.
-    public func flattenedDocumentPins() -> [LayoutPin] {
-        guard let cellID = activeCellID,
-              let cell = editor.document.cell(withID: cellID) else {
-            return []
+    public func flattenedDocumentPins() throws -> [LayoutPin] {
+        try checkedFlattenedContent().pins
+    }
+
+    /// Returns complete active hierarchy shapes or a typed hierarchy failure.
+    public func flattenedDocumentShapes() throws -> [LayoutShape] {
+        try checkedFlattenedContent().shapes
+    }
+
+    private func checkedFlattenedContent() throws -> FlattenedContent {
+        guard let cellID = activeCellID else { return FlattenedContent() }
+        guard let cell = editor.document.cell(withID: cellID) else {
+            throw LayoutCoreError.cellNotFound(cellID)
         }
         var content = FlattenedContent()
-        Self.collectFlattenedContent(
-            of: cell,
-            in: editor.document,
-            transforms: [],
-            depth: 0,
-            into: &content
-        )
-        return content.pins
-    }
-
-    /// Returns all shapes from the active cell hierarchy, recursively flattening
-    /// instance references with their transforms applied.
-    public func flattenedDocumentShapes() -> [LayoutShape] {
-        guard let cellID = activeCellID,
-              let cell = editor.document.cell(withID: cellID) else {
-            return []
-        }
-        return flattenShapes(cell: cell, transforms: [], depth: 0)
-    }
-
-    private func flattenShapes(
-        cell: LayoutCell,
-        transforms: [LayoutTransform],
-        depth: Int
-    ) -> [LayoutShape] {
-        guard depth < 10 else { return [] }
-        var result: [LayoutShape] = []
-
-        for shape in cell.shapes {
-            if transforms.isEmpty {
-                result.append(shape)
-            } else {
-                var geo = shape.geometry
-                for t in transforms {
-                    geo = geo.transformed(by: t)
-                }
-                result.append(LayoutShape(layer: shape.layer, geometry: geo))
-            }
-        }
-
-        for inst in cell.instances {
-            guard let refCell = editor.document.cell(withID: inst.cellID) else { continue }
-            for occurrenceTransform in inst.occurrenceTransforms() {
-                result.append(contentsOf: flattenShapes(
-                    cell: refCell,
-                    transforms: [occurrenceTransform] + transforms,
-                    depth: depth + 1
-                ))
-            }
-        }
-
-        return result
+        try Self.collectFlattenedContent(of: cell, in: editor.document, transforms: [], into: &content)
+        return content
     }
 
     // MARK: - Move Selected Shapes
@@ -368,7 +327,7 @@ extension LayoutEditorViewModel {
                 layer: shape.layer,
                 netID: shape.netID,
                 geometry: shape.geometry.translated(by: offset),
-                properties: shape.properties
+                properties: shape.properties, sourceProperties: shape.sourceProperties
             )
         }
         guard !copies.isEmpty else { return }
@@ -457,7 +416,7 @@ extension LayoutEditorViewModel {
                     layer: shape.layer,
                     netID: shape.netID,
                     geometry: shape.geometry,
-                    properties: shape.properties
+                    properties: shape.properties, sourceProperties: shape.sourceProperties
                 )
             }
             commitDelta(LayoutEditDelta(addedShapes: copies), transient: true)

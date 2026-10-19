@@ -17,6 +17,8 @@ are owned by LayoutCore and LayoutTech.
 | [ViaPlacement](../../../swift-mask-data/Sources/LayoutIR/ViaPlacement/DESIGN.md) | depends on | Typed named via placement | DEF source semantics without fabricated paths | Verified immutable dependency must provide `IRElement.via` |
 | [LayoutCore](../LayoutCore/DESIGN.md) | depends on | Coordinate-negation mirror flags | Canonical affine state | The mirror flag name alone does not establish axis semantics |
 | [ViaGeometry](../LayoutCore/ViaGeometry/DESIGN.md) | depends on | Full local via placement | Persist all represented state | Standard via bridge remains explicitly incomplete |
+| [TechnologyAntenna](../../../swift-mask-data/Sources/TechIR/TechnologyAntenna/DESIGN.md) | depends on | Ordered retained layer antenna declarations | Source retention is separate from native evaluation | Nonempty declarations require explicit unsupported admission |
+| [TechnologyEnclosure](../../../swift-mask-data/Sources/TechIR/TechnologyEnclosure/DESIGN.md) | depends on | Ordered cut-layer enclosure declarations | Source pairs remain separate from scalar inter-layer rules | Exact adjacent layers and opposing-side alternatives require faithful admission |
 
 ## Architecture
 ```mermaid
@@ -27,6 +29,38 @@ flowchart LR
 ```
 
 ## Contracts and Invariants
+Technology import scans every source layer before scale conversion or layout model
+construction. Any retained `antennaStatements`, including an oxide-model-only
+sequence and declarations on an unmapped layer, produce
+`LayoutIOError.unsupportedTechnologyAntenna(layer:)`. The current LayoutTech
+antenna model cannot preserve oxide scope, diffusion-dependent area/side-area
+basis or piecewise-linear laws. The adapter neither drops these declarations nor
+converts them into the independent legacy `IRTechAntennaRule` contract. Empty
+statement arrays and explicitly supplied legacy coarse rules keep their existing
+import behavior. Source-only `loadIRTech` remains available for inspection.
+
+```text
+retained LEF / JSON -> IRTech layer statements -> technology admission
+    -> nonempty: typed unsupported, no LayoutTechDatabase
+    -> empty: existing conversion, including explicit legacy coarse rules
+```
+
+Technology import also scans every source layer for retained `enclosures` before
+scale conversion or model construction. Any nonempty array produces
+`LayoutIOError.unsupportedTechnologyEnclosure(layer:)`, including a single
+symmetric unqualified pair or a declaration on an unmapped layer. The current
+scalar model lacks exact adjacent routing-layer identity, opposing-side pairs,
+ABOVE/BELOW scope and OR alternatives. Import cannot synthesize a cut-to-itself
+rule, reduce the pair to a scalar, or discard retained source conditions.
+Explicit legacy `IRTechLibrary.enclosureRules` retain their independent
+outer/inner-layer meanings and existing conversion when layer arrays are empty.
+Source-only `loadIRTech` remains available for exact declaration inspection.
+
+```text
+LEF / JSON layer enclosures -> capability admission -> typed refusal
+explicit legacy outer/inner rules + empty layer arrays -> existing scalar model
+```
+
 Standard custom paths require both signed begin/end extension fields. They map
 to canonical explicit micrometer distances and export as custom path records;
 missing fields, nonfinite values and off-grid/overflow export fail before output.
@@ -114,6 +148,20 @@ Unsupported representation is a typed `LayoutIOError` before output creation.
 These mappings operate on value-owned state with no shared mutable cache.
 
 ## Verification and Change Impact
+`IRTechEnclosureAdmissionTests` owns refusal of unqualified, asymmetric,
+directional and repeated OR declarations, unmapped/later-layer pre-construction
+admission, actual LEF/JSON source retention followed by public loader refusal,
+and unchanged plain/empty/explicit legacy imports. This establishes safe codec
+adoption; admitting layer declarations requires exact adjacency and matching
+geometry evaluation support rather than source retention alone.
+
+`IRTechAntennaAdmissionTests` owns rejection of every retained declaration form,
+unmapped/later layers and pre-construction admission, plus actual LEF/JSON public
+loader failures and unchanged plain/empty/legacy imports. These tests establish
+safe codec adoption, not oxide-aware antenna evaluation. Changes to the native
+antenna model or this refusal require a faithful conversion and evaluation
+contract before admission is expanded.
+
 `IRLayoutConverterTransformTests` compares actual imported/exported point mappings
 for mirror combinations, quarter and arbitrary angles, single and array references.
 `DocumentRoundTripTests` and command format tests execute DEF placement export
@@ -271,3 +319,58 @@ flowchart LR
 `SourceBoundPortRoundTripTests` owns the public DEF-to-GDS byte round trip,
 actual four-port conductor capture, orientation/unit preservation and atomic
 rejection of malformed source binding and tampered standard records.
+
+### Exact interchange preservation
+[LayoutCore](../LayoutCore/DESIGN.md) owns raw-property, text-pose, library metadata
+and coordinate-policy state. Checked import populates it; inverse conversion
+preserves the scope, order, attributes and affine action. Standard codec refusal
+(e.g. posed OASIS TEXT or GDS cell/library properties) propagates before atomic
+output publication. AREF delta subtraction uses Int64 before division. Standard
+via-boundary properties survive projection and export; unsupported local via poses
+continue to fail explicitly. Library metadata from a retained mask is merged only
+when the composed DEF library has no conflicting value.
+
+RECT-only DEF master admission also rejects nonempty LEF PORT paths, including
+RECT+PATH ports; the new codec field cannot be silently omitted. Full-mask source
+labels now use the represented canonical text pose rather than rejecting it.
+`InterchangePreservationTests` and `LayoutFlattenGeometryTests` own semantic
+regressions; existing roundtrip, source-pin, full-mask and command suites remain
+compatibility evidence.
+
+The existing GDS EXCHANGE projection retains drawn geometry, hierarchy, text
+pose, element properties and explicitly source-bound port annotations. Native
+editor-only cell dictionaries (including FIXED_BBOX and derived LEF SIZE/DEF
+bookkeeping), generic pins, net assignments and constraints are outside that
+projection. LayoutIO applies this declared format boundary before the generic
+GDS codec; it never depends on a codec silently discarding forwarded properties.
+Native JSON preserves every canonical field. OASIS preserves both represented
+cell dictionaries and raw standard source records.
+
+Raw CELL sourceProperties are a separate authority from the editable dictionary:
+GDS projection retains every remaining raw source record, including edits, and
+therefore propagates the codec's typed refusal for that unrepresentable scope.
+Library metadata likewise remains a source fact and is never excluded. Imported
+DEF top-cell bookkeeping has canonical dictionary ownership; it is not a raw
+mask CELL property record. Retained full-mask master CELL records keep their raw
+provenance. The same GDS projection implementation serves GDSFormatConverter and
+MaskDataFormatConverter, with no new projection mode or embedding scheme.
+
+Recognized source-bound terminal TEXT is represented by LayoutPin source records,
+not a duplicate free label. Export reconciles those records with the checked
+terminal facts, preserving all remaining records and their order/attributes.
+
+### Source-bound port integer authority
+Standard port export admits source rectangle origin and span independently by
+exact integer-DBU reconstruction. Its endpoints and center are computed with
+Int64 arithmetic and checked Int32 bounds; center +/- half-size floating
+recomputation is not source authority. Pin position and size must equal the
+source integer center and spans divided once by DBU. Polygon source points must
+likewise reconstruct their original DBU values exactly. Imported paired TEXT
+compares to the integer center directly and restores that same center/span.
+
+This preserves valid negative/near-zero/large-center source geometry without
+widening epsilon, translating fixtures or changing caller-chosen units. Actual
+off-grid operands, pin/metal disagreement and range/center failures remain typed
+refusals before output publication. `SourcePortGridPreservationTests` owns actual
+DEF -> GDS bytes -> reimport evidence and atomic invalid-edit refusals. Generic
+coordinate quantization and existing GDS/raw-property projections are unchanged.

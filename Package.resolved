@@ -1,0 +1,48 @@
+{
+  "originHash" : "4dc8d4e5648515a45f38f4050617e4b8cae104a364fd1bba14d2d40747d9f1c3",
+  "pins" : [
+    {
+      "identity" : "circuitefoundation",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/1amageek/CircuiteFoundation.git",
+      "state" : {
+        "revision" : "5f132c58209123433e0e479e1ea61096e46061ba"
+      }
+    },
+    {
+      "identity" : "signofftoolsupport",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/1amageek/SignoffToolSupport.git",
+      "state" : {
+        "revision" : "e15ea6cd60ca1957297aafbba839e51a478d735e"
+      }
+    },
+    {
+      "identity" : "swift-asn1",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-asn1.git",
+      "state" : {
+        "revision" : "3b6410f7dee09eb33cdd26260c5fd47fda19b0e2",
+        "version" : "1.7.3"
+      }
+    },
+    {
+      "identity" : "swift-crypto",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-crypto.git",
+      "state" : {
+        "revision" : "47d3869a7291f085c1fb9fb1e6d3b97a793f45c6",
+        "version" : "4.5.1"
+      }
+    },
+    {
+      "identity" : "swift-mask-data",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/1amageek/swift-mask-data.git",
+      "state" : {
+        "revision" : "67410f834bdfa8a098c2ec0bfe3675210f658277"
+      }
+    }
+  ],
+  "version" : 3
+}

@@ -73,9 +73,14 @@ public struct MaskDataFormatConverter: LayoutFormatConverter, Sendable {
             tech: exportTech,
             includeDEFRouteMetadata: format == .def
         )
-        let irLibrary = format == .def
-            ? libraryWithTopCellFirst(exportedLibrary, document: document)
-            : exportedLibrary
+        let irLibrary: IRLibrary
+        if format == .def {
+            irLibrary = libraryWithTopCellFirst(exportedLibrary, document: document)
+        } else if format == .gds {
+            irLibrary = try GDSLayoutProjection.library(exportedLibrary, from: document)
+        } else {
+            irLibrary = exportedLibrary
+        }
         let data: Data
         do {
             if format == .def {
@@ -142,7 +147,12 @@ public struct MaskDataFormatConverter: LayoutFormatConverter, Sendable {
         if let mask = standardCellLibraryMask {
             library = try composer.compose(library, source: document, mask: mask, lef: standardCellLibrary)
         }
-        let canonical = try converter.checkedImportLibrary(library, tech: importTech)
+        var canonical = try converter.checkedImportLibrary(library, tech: importTech)
+        // DEF's IR top-cell annotations encode canonical bookkeeping, not raw
+        // mask CELL property records. Retained master cells keep their provenance.
+        if let top = canonical.cells.firstIndex(where: { $0.name == document.designName }) {
+            canonical.cells[top].sourceProperties = []
+        }
         if standardCellLibraryMask != nil {
             try composer.validateBounds(canonical, source: document, lef: standardCellLibrary)
         }
