@@ -1,12 +1,13 @@
 {
-  "originHash" : "4dc8d4e5648515a45f38f4050617e4b8cae104a364fd1bba14d2d40747d9f1c3",
+  "originHash" : "5e60fc98d258e913411d1d86484c526db2db380d3b8deceb9fb59de863b68366",
   "pins" : [
     {
       "identity" : "circuitefoundation",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/1amageek/CircuiteFoundation.git",
       "state" : {
-        "revision" : "5f132c58209123433e0e479e1ea61096e46061ba"
+        "revision" : "4d03b5a561c82a756aaf93860f657733371538dc",
+        "version" : "26.1021.0"
       }
     },
     {
@@ -40,7 +41,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/1amageek/swift-mask-data.git",
       "state" : {
-        "revision" : "67410f834bdfa8a098c2ec0bfe3675210f658277"
+        "revision" : "d23f9afd9c049cf06a12e307e4c26b4dd3ad216d"
       }
     }
   ],

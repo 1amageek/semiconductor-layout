@@ -177,16 +177,16 @@ distribution documentation and authorized owned-code license may differ.
 
 | Dependency | Exact source revision |
 |---|---|
-| CircuiteFoundation | `5f132c58209123433e0e479e1ea61096e46061ba` |
-| swift-mask-data | `67410f834bdfa8a098c2ec0bfe3675210f658277` |
+| CircuiteFoundation | Stable `26.1021.0` / `4d03b5a561c82a756aaf93860f657733371538dc` |
+| swift-mask-data | `d23f9afd9c049cf06a12e307e4c26b4dd3ad216d` |
 | SignoffToolSupport | `e15ea6cd60ca1957297aafbba839e51a478d735e` |
 
 A fresh canonical HTTPS SwiftPM resolution must retain only source-control
 checkouts at the selected revisions, with no mirrors, edited or path overrides.
 The resolved lock owns the actual transitive Crypto/ASN1 selection.
 
-The native prerequisite gate builds LayoutCore, LayoutTech, LayoutVerify and
-LayoutIO through their actual original test products. Focused geometry, signed
+The original native prerequisite gate built LayoutCore, LayoutTech, LayoutVerify
+and LayoutIO through their original test products on its recorded dependency graph. Focused geometry, signed
 path, pin direction, units, via placement/contact capture, standard-byte
 roundtrip and typed-refusal tests establish the consumed contracts. Their
 original assertions and fixture bytes are unchanged. This finite CPU scope
@@ -196,16 +196,31 @@ historical dependency notes retain their original revision/evidence bindings.
 
 ## Retained Technology Source Admission
 
-The public mask dependency `67410f834bdfa8a098c2ec0bfe3675210f658277`
-preserves the original required `83c9260` implementation. LayoutIO retains
+The public mask dependency `d23f9afd9c049cf06a12e307e4c26b4dd3ad216d`
+retains the required `83c9260` source-admission contracts. LayoutIO retains
 oxide-scoped antenna statements and ordered qualified cut-layer enclosures
 through the source IR loader. Its existing model conversion refuses these
 facts with `unsupportedTechnologyAntenna` or `unsupportedTechnologyEnclosure`
 before constructing an unsupported physical-rule model. Source retention does
 not grant physical-rule application, and no declaration is erased to admit it.
 The mask legacy enclosure view and JSON migration remain owned by its
-[Technology Enclosure design](https://github.com/1amageek/swift-mask-data/blob/67410f834bdfa8a098c2ec0bfe3675210f658277/Sources/TechIR/TechnologyEnclosure/DESIGN.md).
+[Technology Enclosure design](https://github.com/1amageek/swift-mask-data/blob/d23f9afd9c049cf06a12e307e4c26b4dd3ad216d/Sources/TechIR/TechnologyEnclosure/DESIGN.md).
 
 The finite native consumer profile includes the original antenna/enclosure
 source-loader and typed-refusal tests alongside geometry/path/pin/units/via
 controls. It changes no production implementation, guard, assertion or fixture.
+
+## Stable Dependency Alignment
+
+This dependency-only successor starts at public
+`8c66b7bd6b44cab884b75ded9788a4ec548a1919`. All production, test, resource,
+product and license bytes and modes remain unchanged. The dependency table above
+is the current floor; SignoffToolSupport retains its original exact revision.
+The tracked lock must come from a fresh canonical HTTPS resolution of that floor.
+
+The changed consumer seam is the existing LayoutIO antenna/enclosure source
+admission through LEF and JSON. Qualification uses `LayoutIOTests`, filtered to
+`IRTechAntennaAdmissionTests|IRTechEnclosureAdmissionTests`, with the original
+fixtures and assertions. Original wider native results retain their own source
+and dependency bindings; they are not new-graph executions. No Metal/editor,
+physical-rule application or whole-package qualification follows from this step.
