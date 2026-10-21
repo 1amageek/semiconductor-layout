@@ -3,12 +3,12 @@ import PackageDescription
 
 let circuiteFoundationDependency: Package.Dependency = .package(
     url: "https://github.com/1amageek/CircuiteFoundation.git",
-    exact: "26.1021.0"
+    exact: "26.1021.1"
 )
 
 let swiftMaskDataDependency: Package.Dependency = .package(
     url: "https://github.com/1amageek/swift-mask-data.git",
-    revision: "d23f9afd9c049cf06a12e307e4c26b4dd3ad216d"
+    revision: "4d6f160e405707220589ea0fcbf71c959204b610"
 )
 
 let signoffToolSupportDependency: Package.Dependency = .package(

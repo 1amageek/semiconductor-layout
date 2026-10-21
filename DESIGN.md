@@ -177,8 +177,8 @@ distribution documentation and authorized owned-code license may differ.
 
 | Dependency | Exact source revision |
 |---|---|
-| CircuiteFoundation | Stable `26.1021.0` / `4d03b5a561c82a756aaf93860f657733371538dc` |
-| swift-mask-data | `d23f9afd9c049cf06a12e307e4c26b4dd3ad216d` |
+| CircuiteFoundation | Stable `26.1021.1` / `7b5ab9cfcd89eccd04e98fb8355bd8ed4d5596c3` |
+| swift-mask-data | `4d6f160e405707220589ea0fcbf71c959204b610` |
 | SignoffToolSupport | `e15ea6cd60ca1957297aafbba839e51a478d735e` |
 
 A fresh canonical HTTPS SwiftPM resolution must retain only source-control
@@ -196,7 +196,7 @@ historical dependency notes retain their original revision/evidence bindings.
 
 ## Retained Technology Source Admission
 
-The public mask dependency `d23f9afd9c049cf06a12e307e4c26b4dd3ad216d`
+The public mask dependency `4d6f160e405707220589ea0fcbf71c959204b610`
 retains the required `83c9260` source-admission contracts. LayoutIO retains
 oxide-scoped antenna statements and ordered qualified cut-layer enclosures
 through the source IR loader. Its existing model conversion refuses these
@@ -204,18 +204,19 @@ facts with `unsupportedTechnologyAntenna` or `unsupportedTechnologyEnclosure`
 before constructing an unsupported physical-rule model. Source retention does
 not grant physical-rule application, and no declaration is erased to admit it.
 The mask legacy enclosure view and JSON migration remain owned by its
-[Technology Enclosure design](https://github.com/1amageek/swift-mask-data/blob/d23f9afd9c049cf06a12e307e4c26b4dd3ad216d/Sources/TechIR/TechnologyEnclosure/DESIGN.md).
+[Technology Enclosure design](https://github.com/1amageek/swift-mask-data/blob/4d6f160e405707220589ea0fcbf71c959204b610/Sources/TechIR/TechnologyEnclosure/DESIGN.md).
 
 The finite native consumer profile includes the original antenna/enclosure
 source-loader and typed-refusal tests alongside geometry/path/pin/units/via
 controls. It changes no production implementation, guard, assertion or fixture.
 
-## Stable Dependency Alignment
+## Historical Stable Dependency Alignment (26.1021.0)
 
 This dependency-only successor starts at public
 `8c66b7bd6b44cab884b75ded9788a4ec548a1919`. All production, test, resource,
-product and license bytes and modes remain unchanged. The dependency table above
-is the current floor; SignoffToolSupport retains its original exact revision.
+product and license bytes and modes remained unchanged. That historical floor is
+recorded by public `11f1b45af482fc391adf7f3d3e81b58c8d3d8c3f` and its lock;
+SignoffToolSupport retained its original exact revision.
 The tracked lock must come from a fresh canonical HTTPS resolution of that floor.
 
 The changed consumer seam is the existing LayoutIO antenna/enclosure source
@@ -224,3 +225,21 @@ admission through LEF and JSON. Qualification uses `LayoutIOTests`, filtered to
 fixtures and assertions. Original wider native results retain their own source
 and dependency bindings; they are not new-graph executions. No Metal/editor,
 physical-rule application or whole-package qualification follows from this step.
+
+
+## Foundation 26.1021.1 Metadata Successor
+
+This source-identical successor starts at public
+`11f1b45af482fc391adf7f3d3e81b58c8d3d8c3f`. The current dependency table above
+selects the published Foundation 26.1021.1 and matching public mask metadata
+successor. No dependency edge, product, production/test/resource/license byte,
+file mode, schema, numerical law, typed admission or default is changed.
+
+A new isolated canonical HTTPS resolve must produce the tracked lock and five
+clean source-control dependencies without path, edited or mirror overrides. The
+closed lower-package contracts supply the consumed interfaces; source-preserving
+metadata and resolution establish this dependency selection and availability,
+not new compiled or runtime behavior. The previous eight-declaration,
+17-case source-admission result retains its original Foundation 26.1021.0 graph.
+The final Physical consumer owns actual behavior on the composed new graph.
+No old runtime result is relabelled as execution on this successor graph.
