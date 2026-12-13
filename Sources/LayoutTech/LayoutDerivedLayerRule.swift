@@ -10,6 +10,8 @@ public struct LayoutDerivedLayerRule: Hashable, Sendable, Codable {
         case grow
         case growMin = "grow-min"
         case shrink
+        /// Horizontal and vertical erosion margins are operationWidth and operationDistance.
+        case shrinkXY = "shrink-xy"
         case bridge
         case close
         case bloatAll = "bloat-all"

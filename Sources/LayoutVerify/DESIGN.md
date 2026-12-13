@@ -230,3 +230,11 @@ Each axis has at most 2N distinct transverse edges. Retain O(N+B+K)
 geometry plus the source references actually emitted. No shared state,
 I/O or cross-call cache is introduced. Growing retains the existing
 per-piece path because dilation distributes over unions.
+
+Rectangular erosion uses the same two passes, with the width margin on the
+first pass and the distance margin on the second. Expand the contributor
+footprint by those same margins. Validate the operation before either
+batch or incremental materialization. Technology JSON stores the explicit
+operation so earlier readers reject it as unknown. Layer construction
+remains cell-local. The raw materialization helpers require prevalidated
+rules, as for other distance-bearing operations.

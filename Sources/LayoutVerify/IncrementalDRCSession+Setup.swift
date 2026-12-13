@@ -39,6 +39,10 @@ extension IncrementalDRCSession {
     }
 
     private func makeConfiguration(document: LayoutDocument, cellID: UUID?) throws -> SessionConfiguration {
+        let diagnostics = LayoutDerivedLayerMaterializer.rectangularShrinkDiagnostics(tech: tech, units: document.units)
+        guard diagnostics.isEmpty else {
+            throw LayoutDRCServiceError.unsupportedDerivedGeometry(diagnostics: diagnostics)
+        }
         let checkedDocument = tech.derivedLayerRules.isEmpty
             ? document
             : LayoutDerivedLayerMaterializer.materialize(document: document, tech: tech)

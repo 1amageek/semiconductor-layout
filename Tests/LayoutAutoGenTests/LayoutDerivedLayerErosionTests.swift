@@ -107,6 +107,45 @@ struct LayoutDerivedLayerErosionTests {
         #expect(closed.staleKinds.isEmpty)
     }
 
+    @Test func rectangularMarginsKeepTheirAxesAcrossEncoding() throws {
+        let cell = LayoutCell(name: "top", shapes: [shape(0, 0, 2, 4), shape(2, 0, 2, 4)])
+        for (x, y) in [(1.5, 0.5), (0.5, 1.5), (0, 0.5), (0.5, 0)] {
+            let rule = LayoutDerivedLayerRule(
+                id: "erosion", targetLayer: core, sourceLayers: [metal], operation: .shrinkXY,
+                operationDistance: y, operationWidth: x
+            )
+            let bytes = try JSONEncoder().encode(rule)
+            let decoded = try JSONDecoder().decode(LayoutDerivedLayerRule.self, from: bytes)
+            #expect(decoded == rule)
+            let markers = LayoutDerivedLayerMaterializer().materializedShapes(for: decoded, in: cell)
+            #expect(markers.map(\.geometry) == [shape(x, y, 4 - 2 * x, 4 - 2 * y).geometry])
+        }
+    }
+
+    @Test func invalidRectangularMarginsBlockBothDRCPaths() throws {
+        let cell = LayoutCell(name: "plate")
+        let document = LayoutDocument(name: cell.name, cells: [cell], topCellID: cell.id)
+        for x: Double? in [nil, -1, .infinity, 0.0005] {
+            let rule = LayoutDerivedLayerRule(
+                id: "invalid", targetLayer: core, sourceLayers: [metal], operation: .shrinkXY,
+                operationDistance: 0.5, operationWidth: x
+            )
+            let tech = LayoutTechDatabase(layers: [], vias: [], layerRules: [], derivedLayerRules: [rule])
+            for incremental in [false, true] {
+                do {
+                    if incremental {
+                        _ = try IncrementalDRCSession(document: document, tech: tech)
+                    } else {
+                        _ = try LayoutDRCService().runChecked(document: document, tech: tech)
+                    }
+                    Issue.record("Invalid erosion was accepted")
+                } catch LayoutDRCServiceError.unsupportedDerivedGeometry(let diagnostics) {
+                    #expect(diagnostics.map(\.code) == ["drc.invalid_rectangular_shrink"])
+                }
+            }
+        }
+    }
+
     private enum ErosionError: Error {
         case nonRectangular
     }

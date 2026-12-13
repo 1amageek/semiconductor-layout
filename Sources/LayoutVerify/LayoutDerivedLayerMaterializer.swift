@@ -52,7 +52,7 @@ public struct LayoutDerivedLayerMaterializer: Sendable {
     ) -> [LayoutDRCDiagnostic] {
         guard !tech.derivedLayerRules.isEmpty else { return [] }
         let targetCells = reachableCells(in: document, from: cellID)
-        var diagnostics: [LayoutDRCDiagnostic] = []
+        var diagnostics = Self.rectangularShrinkDiagnostics(tech: tech, units: document.units)
         for cell in targetCells {
             for rule in tech.derivedLayerRules {
                 let sourceLayers = Set(rule.sourceLayers)
@@ -76,6 +76,32 @@ public struct LayoutDerivedLayerMaterializer: Sendable {
             }
         }
         return diagnostics
+    }
+
+    static func rectangularShrinkDiagnostics(tech: LayoutTechDatabase, units: LayoutUnits) -> [LayoutDRCDiagnostic] {
+        let dbu = units.scale.databaseUnitsPerMicrometer
+        return tech.derivedLayerRules.compactMap { rule in
+            guard rule.operation == .shrinkXY else { return nil }
+            func invalid(_ reason: String) -> LayoutDRCDiagnostic {
+                LayoutDRCDiagnostic(
+                    code: "drc.invalid_rectangular_shrink",
+                    severity: .error,
+                    message: "Invalid rectangular erosion '\(rule.id)': \(reason)",
+                    suggestedActions: ["inspect_derived_layer_rule"]
+                )
+            }
+            guard !rule.sourceLayers.isEmpty, let x = rule.operationWidth, let y = rule.operationDistance,
+                  x >= 0, y >= 0 else {
+                return invalid("a source and two nonnegative margins are required")
+            }
+            do {
+                _ = try ExactDRCGeometry.coordinate(x, dbu: dbu)
+                _ = try ExactDRCGeometry.coordinate(y, dbu: dbu)
+                return nil
+            } catch {
+                return invalid("margins must fit the document grid: \(error)")
+            }
+        }
     }
 
     private func reachableCells(in document: LayoutDocument, from cellID: UUID?) -> [LayoutCell] {
@@ -109,7 +135,7 @@ public struct LayoutDerivedLayerMaterializer: Sendable {
             return materializedGrowShapes(for: rule, in: cell)
         case .growMin:
             return materializedGrowMinShapes(for: rule, in: cell)
-        case .shrink:
+        case .shrink, .shrinkXY:
             return materializedShrinkShapes(for: rule, in: cell)
         case .bridge:
             return materializedBridgeShapes(for: rule, in: cell)
@@ -333,7 +359,9 @@ public struct LayoutDerivedLayerMaterializer: Sendable {
         in cell: LayoutCell
     ) -> [LayoutShape] {
         guard let distance = rule.operationDistance, distance.isFinite, distance >= 0 else { return [] }
-        if distance == 0 { return materializedUnionShapes(for: rule, in: cell) }
+        let horizontalMargin = rule.operation == .shrinkXY ? rule.operationWidth : distance
+        guard let width = horizontalMargin, width.isFinite, width >= 0 else { return [] }
+        if width == 0 && distance == 0 { return materializedUnionShapes(for: rule, in: cell) }
 
         let sources = sourceCandidates(for: rule, in: cell)
         let input = sources.compactMap { source -> ErosionBand? in
@@ -342,7 +370,7 @@ public struct LayoutDerivedLayerMaterializer: Sendable {
                   r.minX < r.maxX, r.minY < r.maxY else { return nil }
             return ErosionBand(span: r.minX...r.maxX, cross: r.minY...r.maxY)
         }
-        let horizontal = Self.erodeAndTranspose(input, by: distance)
+        let horizontal = Self.erodeAndTranspose(input, by: width)
         let eroded = Self.erodeAndTranspose(horizontal, by: distance)
         return eroded.map { band in
             let rect = LayoutRect(
@@ -352,7 +380,7 @@ public struct LayoutDerivedLayerMaterializer: Sendable {
                     height: band.cross.upperBound - band.cross.lowerBound
                 )
             )
-            let footprint = rect.expanded(by: distance, distance)
+            let footprint = rect.expanded(by: width, distance)
             var ids = Set<UUID>()
             var nets = Set<UUID>()
             for source in sources where Self.intersection(source.rect, footprint) != nil {

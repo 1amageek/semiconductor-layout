@@ -19,3 +19,15 @@ against an independent square containment test. Recheck incremental derived
 layer rebuild and direct DRC. Correlate unsplit and split Sky130 plates
 with the same full Magic deck. This contract applies per cell and does not
 establish cross-instance morphological composition.
+
+## Rectangular erosion
+
+`shrink-xy` retains the points whose closed rectangle of half-width
+`operationWidth` in X and half-height `operationDistance` in Y is covered
+by the source union. Both margins must be present, finite, nonnegative
+and representable at the document resolution. There must be at least one
+source. Direct and incremental DRC reject incomplete rules before evaluation.
+The existing `shrink` operation and encoding retain equal margins.
+Check asymmetric and swapped axes, a split source, invalid configurations,
+zero margins and encoded round trips. Consumers combine independent
+orientations on each cut without changing the LEF admission policy.
