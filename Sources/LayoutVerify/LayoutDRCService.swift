@@ -77,7 +77,7 @@ public struct LayoutDRCService {
         pathUnionLimits: RectilinearUnionLimits? = nil,
         isCancelled: () -> Bool = { Task.isCancelled }
     ) throws -> LayoutDRCResult {
-        guard resolveCell(document: document, cellID: cellID) != nil else {
+        guard let target = resolveCell(document: document, cellID: cellID) else {
             throw LayoutDRCServiceError.targetCellNotFound(
                 requestedCellID: cellID,
                 topCellID: document.topCellID
@@ -89,6 +89,17 @@ public struct LayoutDRCService {
                 limits: limits.hierarchy, isCancelled: isCancelled)
         } catch let error as LayoutHierarchyCaptureError {
             throw LayoutDRCServiceError.hierarchyCaptureFailed(error)
+        }
+        if geometryMode == .exactOnly, electricalContext == .geometric,
+           target.nets.isEmpty, target.constraints.isEmpty, target.instances.isEmpty, target.labels.isEmpty,
+           let check = IsolatedAngleCheck(capture: captured, tech: tech),
+           case .polygon(let polygon) = check.shape.geometry, !polygonEdgesAreRectilinear(polygon.points) {
+            let segment = try check.firstViolation(limits: limits, isCancelled: isCancelled)
+            let violations: [LayoutViolation] = segment.map { edge in
+                let angle = normalizedUndirectedAngle(dx: edge.end.x - edge.start.x, dy: edge.end.y - edge.start.y)
+                return [angleViolation(shape: check.shape, step: check.step, segment: edge, angle: angle)]
+            } ?? []
+            return LayoutDRCResult(violations: violations, sourceHierarchy: captured)
         }
         let geometryDiagnostics = LayoutDerivedLayerMaterializer().unsupportedGeometryDiagnostics(
             document: document,
@@ -507,21 +518,28 @@ public struct LayoutDRCService {
             guard let violatingEdge = geometries.compactMap({ firstAngleViolation(in: $0, allowedStep: step) }).first else {
                 continue
             }
-            violations.append(LayoutViolation(
-                kind: .angle,
-                ruleID: layerRuleID(layer: shape.layer, rule: "angle"),
-                message: "Angle violation on \(shape.layer.name). Edge angle \(violatingEdge.angle) degrees is not a multiple of \(step) degrees.",
-                layer: shape.layer,
-                region: segmentBoundingBox(violatingEdge.segment),
-                measured: violatingEdge.angle,
-                required: step,
-                unit: "degree",
-                shapeIDs: [shape.id],
-                netIDs: shape.netID.map { [$0] } ?? [],
-                suggestedFix: "Adjust the geometry edge to the allowed angle grid for this layer."
-            ))
+            violations.append(angleViolation(shape: shape, step: step,
+                segment: violatingEdge.segment, angle: violatingEdge.angle))
         }
         return violations
+    }
+
+    private func angleViolation(
+        shape: LayoutShape, step: Double, segment: LayoutSegment, angle: Double
+    ) -> LayoutViolation {
+        LayoutViolation(
+            kind: .angle,
+            ruleID: layerRuleID(layer: shape.layer, rule: "angle"),
+            message: "Angle violation on \(shape.layer.name). Edge angle \(angle) degrees is not a multiple of \(step) degrees.",
+            layer: shape.layer,
+            region: segmentBoundingBox(segment),
+            measured: angle,
+            required: step,
+            unit: "degree",
+            shapeIDs: [shape.id],
+            netIDs: shape.netID.map { [$0] } ?? [],
+            suggestedFix: "Adjust the geometry edge to the allowed angle grid for this layer."
+        )
     }
 
     private func isAxisAlignedRectangle(_ geometry: LayoutGeometry) -> Bool {

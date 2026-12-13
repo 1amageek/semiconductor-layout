@@ -102,3 +102,27 @@ source/occurrence preservation, true width/spacing/antenna violations and atomic
 grid/range/budget/cancellation/unsupported refusals. Existing native conductor
 tests own unchanged capture behavior. The parent reruns the original 92 PATH
 GDS with its unchanged canonical technology before candidate lifecycle evidence.
+
+## Isolated angle evaluation
+
+After bounded hierarchy capture, LayoutDRCService may dispatch an exact
+geometric request to IsolatedAngleCheck. Match the entire database against
+one layer with one angle step and no other active rule. Require a flat,
+net-free single polygon without terminals or vias. Under these conditions
+there is no distinct conductor pair, required net or area rule to evaluate.
+All other inputs retain full capture. Rectilinear polygons use the existing
+path. No approximation or partial result is used for rejected geometry.
+
+The input is an open vertex list or has one repeated closing vertex. Check
+each edge against every nonincident vertex. All oriented determinants must
+have the same nonzero sign, proving each edge is a supporting edge of the
+strict convex hull and ruling out self-intersection. Differences of Int32
+coordinates fit Int64. Products and determinant differences fit Int128.
+For 90 degrees either delta must vanish. For 45 degrees equal absolute
+deltas are also valid. Only displayed angles use floating-point atan2.
+Preserve the first violating segment and original source identifier.
+
+The hierarchy owns the point limit. Check the technology, one footprint,
+one input entry and n*(n-2) edge probes against caller ceilings before
+the quadratic work. Use O(n) temporary integer points and poll cancellation
+at each vertex and edge. No shared storage or additional lifecycle.

@@ -31,3 +31,16 @@ The existing `shrink` operation and encoding retain equal margins.
 Check asymmetric and swapped axes, a split source, invalid configurations,
 zero margins and encoded round trips. Consumers combine independent
 orientations on each cut without changing the LEF admission policy.
+
+## Exact isolated polygon angle
+
+For exact geometric DRC with only an angle rule (45 or 90 degrees), admit
+a single unconnected strictly convex polygon on its declared layer. Verify
+every edge including the closing edge on the exact database lattice and
+retain the captured hierarchy. An off-angle edge must identify its source,
+layer and rule. No angular tolerance applies to admission. Reject invalid
+coordinates, non-simple or degenerate rings, cancellation and exhausted
+budgets. Additional checks, connectivity, devices and hierarchy retain the
+existing full-kernel requirements. No development or incremental admission
+is implied. Test both windings, boundary slopes, near misses, unsupported
+inputs and a multi-rule counterexample through LayoutDRCService.
