@@ -136,7 +136,7 @@ admission. Host composition and actual TOP LVS proof remain upper-layer owners.
 Mask `83c926044838fe12f579bc9d2526a8e55899fa60` adds a separate explicit-source
 DEF intake profile. LayoutIO continues to consume the ordinary DEF reader through
 `MaskDataFormatConverter`; it does not grant routed PEX source admission from that
-document. The lower [DEF contract](../swift-mask-data/Sources/DEF/DESIGN.md) owns
+document. The lower [DEF contract](../../Foundation/swift-mask-data/Sources/DEF/DESIGN.md) owns
 units provenance and strict net-clause rejection. Native LayoutIO DEF import,
 export and typed refusal regression verifies compatibility with this exact pin;
 no geometry, extraction law or qualification policy changes here.
@@ -152,6 +152,6 @@ GDS byte reimport and typed source-grid refusal before atomic publication throug
 existing APIs and the actual CLI. Original geometry and independent-oracle proof
 retains its original scope. Exact dependency graph, source hashes and execution
 results belong to the
-[compatibility evidence](../.verification/runs/s3-stageIII-20261013-2e1f3af7/s3m-layout/completion.json).
+[compatibility evidence](../../.verification/runs/s3-stageIII-20261013-2e1f3af7/s3m-layout/completion.json).
 This adoption establishes macOS CPU compatibility, not Metal, process or release
 qualification.

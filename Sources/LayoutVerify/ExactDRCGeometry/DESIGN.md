@@ -20,7 +20,7 @@ their existing contract.
 | [HierarchyCapture](../HierarchyCapture/DESIGN.md) | depends on | Bounded flattened occurrences and ranges | Preserve repeated source UUIDs | Attribute by occurrence and flattened index |
 | [ConductorCapture](../ConductorCapture/DESIGN.md) | depends on | Actual coordinateUnits and original electrical facts | Half-grid PATH lattice | Do not replace electrical topology |
 | [RectilinearPathProjection](../RectilinearPathProjection/DESIGN.md) | depends on | Integer stroke emitter | Single shared algorithm | Neutral failures map at consumer boundaries |
-| [Mask geometry](../../../../swift-mask-data/Sources/MaskGeometry/RectilinearDecomposition/DESIGN.md) | depends on | Checked union budget and exact bands | Aggregate bounded PATH preparation | Ordinary unbounded booleans do not inherit this guarantee |
+| [Mask geometry](../../../../../Foundation/swift-mask-data/Sources/MaskGeometry/RectilinearDecomposition/DESIGN.md) | depends on | Checked union budget and exact bands | Aggregate bounded PATH preparation | Ordinary unbounded booleans do not inherit this guarantee |
 | [Exact DRC PATH tests](../../../Tests/LayoutAutoGenTests/ExactDRCPath/DESIGN.md) | verified by | Public run and independent RECT union | Actual source admission and rule behavior | Parent owns retained GDS integration |
 
 ## Architecture

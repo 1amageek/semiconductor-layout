@@ -13,12 +13,12 @@ are owned by LayoutCore and LayoutTech.
 | Design | Relationship | Contract Used | Summary | Cautions |
 |---|---|---|---|---|
 | [Package](../../DESIGN.md) | parent | Standard-format composition | Developer and command IO | Preserve physical meaning across formats |
-| [OASIS](../../../swift-mask-data/Sources/OASIS/DESIGN.md) | depends on | Standard signed PATH bytes and cell modality | Independent codec evidence | Exact pinned codec revision is required |
-| [ViaPlacement](../../../swift-mask-data/Sources/LayoutIR/ViaPlacement/DESIGN.md) | depends on | Typed named via placement | DEF source semantics without fabricated paths | Verified immutable dependency must provide `IRElement.via` |
+| [OASIS](../../../../Foundation/swift-mask-data/Sources/OASIS/DESIGN.md) | depends on | Standard signed PATH bytes and cell modality | Independent codec evidence | Exact pinned codec revision is required |
+| [ViaPlacement](../../../../Foundation/swift-mask-data/Sources/LayoutIR/ViaPlacement/DESIGN.md) | depends on | Typed named via placement | DEF source semantics without fabricated paths | Verified immutable dependency must provide `IRElement.via` |
 | [LayoutCore](../LayoutCore/DESIGN.md) | depends on | Coordinate-negation mirror flags | Canonical affine state | The mirror flag name alone does not establish axis semantics |
 | [ViaGeometry](../LayoutCore/ViaGeometry/DESIGN.md) | depends on | Full local via placement | Persist all represented state | Standard via bridge remains explicitly incomplete |
-| [TechnologyAntenna](../../../swift-mask-data/Sources/TechIR/TechnologyAntenna/DESIGN.md) | depends on | Ordered retained layer antenna declarations | Source retention is separate from native evaluation | Nonempty declarations require explicit unsupported admission |
-| [TechnologyEnclosure](../../../swift-mask-data/Sources/TechIR/TechnologyEnclosure/DESIGN.md) | depends on | Ordered cut-layer enclosure declarations | Source pairs remain separate from scalar inter-layer rules | Exact adjacent layers and opposing-side alternatives require faithful admission |
+| [TechnologyAntenna](../../../../Foundation/swift-mask-data/Sources/TechIR/TechnologyAntenna/DESIGN.md) | depends on | Ordered retained layer antenna declarations | Source retention is separate from native evaluation | Nonempty declarations require explicit unsupported admission |
+| [TechnologyEnclosure](../../../../Foundation/swift-mask-data/Sources/TechIR/TechnologyEnclosure/DESIGN.md) | depends on | Ordered cut-layer enclosure declarations | Source pairs remain separate from scalar inter-layer rules | Exact adjacent layers and opposing-side alternatives require faithful admission |
 
 ## Architecture
 ```mermaid

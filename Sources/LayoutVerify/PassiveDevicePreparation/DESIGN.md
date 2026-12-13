@@ -19,7 +19,7 @@ the existing native owner, not another connectivity graph.
 |---|---|---|---|---|
 | [LayoutVerify](../DESIGN.md) | parent | Device electrical context | Explicit composition | Raw geometric capture stays geometric |
 | [ConductorCapture](../ConductorCapture/DESIGN.md) | depends on | Owned lattice and source occurrence | Actual terminal contacts | UUID alone cannot select an occurrence |
-| [MaskGeometry](../../../../swift-mask-data/Sources/MaskGeometry/RectilinearDecomposition/DESIGN.md) | depends on | Integer geometry owner | Exact Region difference | Floating bounding boxes never create contacts |
+| [MaskGeometry](../../../../../Foundation/swift-mask-data/Sources/MaskGeometry/RectilinearDecomposition/DESIGN.md) | depends on | Integer geometry owner | Exact Region difference | Floating bounding boxes never create contacts |
 
 ## Architecture
 ```mermaid
