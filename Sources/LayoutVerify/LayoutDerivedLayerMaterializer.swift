@@ -106,11 +106,11 @@ public struct LayoutDerivedLayerMaterializer: Sendable {
         case .xor:
             return materializedXORShapes(for: rule, in: cell)
         case .grow:
-            return materializedOffsetShapes(for: rule, in: cell, distanceSign: 1)
+            return materializedGrowShapes(for: rule, in: cell)
         case .growMin:
             return materializedGrowMinShapes(for: rule, in: cell)
         case .shrink:
-            return materializedOffsetShapes(for: rule, in: cell, distanceSign: -1)
+            return materializedShrinkShapes(for: rule, in: cell)
         case .bridge:
             return materializedBridgeShapes(for: rule, in: cell)
         case .close:
@@ -285,10 +285,90 @@ public struct LayoutDerivedLayerMaterializer: Sendable {
         return materialized
     }
 
-    private func materializedOffsetShapes(
+    private struct ErosionBand {
+        let span: ClosedRange<Double>
+        let cross: ClosedRange<Double>
+    }
+
+    // Erosion by a square separates into two line erosions. Transpose each
+    // result so the second pass handles the other axis using the same sweep.
+    private static func erodeAndTranspose(_ bands: [ErosionBand], by distance: Double) -> [ErosionBand] {
+        let edges = Set(bands.flatMap { [$0.cross.lowerBound, $0.cross.upperBound] }).sorted()
+        let ordered = bands.sorted { $0.span.lowerBound < $1.span.lowerBound }
+        var output: [ErosionBand] = []
+        var lastIndex: [ClosedRange<Double>: Int] = [:]
+        for (bottom, top) in zip(edges, edges.dropFirst()) {
+            func emit(_ run: ClosedRange<Double>) {
+                let start = run.lowerBound + distance
+                let end = run.upperBound - distance
+                guard end - start > geometryTolerance else { return }
+                let cross = start...end
+                if let index = lastIndex[cross], output[index].span.upperBound == bottom {
+                    let lower = output[index].span.lowerBound
+                    output[index] = ErosionBand(span: lower...top, cross: cross)
+                } else {
+                    lastIndex[cross] = output.count
+                    output.append(ErosionBand(span: bottom...top, cross: cross))
+                }
+            }
+
+            var active: ClosedRange<Double>?
+            for band in ordered where band.cross.lowerBound <= bottom && band.cross.upperBound >= top {
+                if let run = active {
+                    if band.span.lowerBound <= run.upperBound {
+                        active = run.lowerBound...max(run.upperBound, band.span.upperBound)
+                        continue
+                    }
+                    emit(run)
+                }
+                active = band.span
+            }
+            if let active { emit(active) }
+        }
+        return output
+    }
+
+    private func materializedShrinkShapes(
         for rule: LayoutDerivedLayerRule,
-        in cell: LayoutCell,
-        distanceSign: Double
+        in cell: LayoutCell
+    ) -> [LayoutShape] {
+        guard let distance = rule.operationDistance, distance.isFinite, distance >= 0 else { return [] }
+        if distance == 0 { return materializedUnionShapes(for: rule, in: cell) }
+
+        let sources = sourceCandidates(for: rule, in: cell)
+        let input = sources.compactMap { source -> ErosionBand? in
+            let r = source.rect
+            guard r.minX.isFinite, r.maxX.isFinite, r.minY.isFinite, r.maxY.isFinite,
+                  r.minX < r.maxX, r.minY < r.maxY else { return nil }
+            return ErosionBand(span: r.minX...r.maxX, cross: r.minY...r.maxY)
+        }
+        let horizontal = Self.erodeAndTranspose(input, by: distance)
+        let eroded = Self.erodeAndTranspose(horizontal, by: distance)
+        return eroded.map { band in
+            let rect = LayoutRect(
+                origin: LayoutPoint(x: band.span.lowerBound, y: band.cross.lowerBound),
+                size: LayoutSize(
+                    width: band.span.upperBound - band.span.lowerBound,
+                    height: band.cross.upperBound - band.cross.lowerBound
+                )
+            )
+            let footprint = rect.expanded(by: distance, distance)
+            var ids = Set<UUID>()
+            var nets = Set<UUID>()
+            for source in sources where Self.intersection(source.rect, footprint) != nil {
+                ids.formUnion(source.sourceShapeIDs)
+                if let net = source.netID { nets.insert(net) }
+            }
+            let candidate = DerivedLayerCandidate(
+                rect: rect, sourceShapeIDs: ids.sorted(), netID: nets.count == 1 ? nets.first : nil
+            )
+            return Self.derivedShape(rule: rule, candidate: candidate)
+        }
+    }
+
+    private func materializedGrowShapes(
+        for rule: LayoutDerivedLayerRule,
+        in cell: LayoutCell
     ) -> [LayoutShape] {
         guard let distance = rule.operationDistance,
               distance.isFinite,
@@ -299,7 +379,9 @@ public struct LayoutDerivedLayerMaterializer: Sendable {
         return rule.sourceLayers.flatMap { layer -> [LayoutShape] in
             (grouped[layer] ?? []).flatMap { shape in
                 Self.rectCandidates(for: shape).compactMap { candidate in
-                    guard let offsetRect = Self.offset(candidate.rect, by: distance * distanceSign) else {
+                    let offsetRect = candidate.rect.expanded(by: distance, distance)
+                    guard offsetRect.size.width > Self.geometryTolerance,
+                          offsetRect.size.height > Self.geometryTolerance else {
                         return nil
                     }
                     return Self.derivedShape(
@@ -585,20 +667,6 @@ public struct LayoutDerivedLayerMaterializer: Sendable {
             origin: LayoutPoint(x: minX, y: minY),
             size: LayoutSize(width: maxX - minX, height: maxY - minY)
         ))
-    }
-
-    private static func offset(_ rect: LayoutRect, by distance: Double) -> LayoutRect? {
-        let offsetRect: LayoutRect
-        if distance >= 0 {
-            offsetRect = rect.expanded(by: distance, distance)
-        } else {
-            offsetRect = rect.inset(by: -distance, -distance)
-        }
-        guard offsetRect.size.width > geometryTolerance,
-              offsetRect.size.height > geometryTolerance else {
-            return nil
-        }
-        return offsetRect
     }
 
     private static func growMin(_ rect: LayoutRect, minimumSize: Double) -> LayoutRect? {

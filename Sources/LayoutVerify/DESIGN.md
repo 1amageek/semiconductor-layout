@@ -213,3 +213,20 @@ resistance body interpretation. The explicit combined context carries actual
 poly/body-marker layer roles, composes MOS and passive preparation, and retains
 those roles in native snapshots and reports. Geometric and MOS-only profiles
 retain their existing meaning. Callers must select this context explicitly.
+
+### Cell-local shrink
+
+[The erosion contract](../../SPEC.md) applies to derived rules in both
+batch and incremental DRC. The materializer owns temporary bands for one
+rule invocation. A square is the Minkowski sum of horizontal and vertical
+segments. Erode by each in turn, merging intervals across shared edges
+before insetting the two exterior ends. Each pass is constant between
+consecutive transverse coordinates. Discard zero-area output. Keep the
+original edges until final rectangle emission to avoid inventing seams.
+
+For N input rectangles, B horizontal strips and K output strips, sorting
+and sweeping costs O((N+B) log(N+B) + N² + NB + NK) before ID sorting.
+Each axis has at most 2N distinct transverse edges. Retain O(N+B+K)
+geometry plus the source references actually emitted. No shared state,
+I/O or cross-call cache is introduced. Growing retains the existing
+per-piece path because dilation distributes over unions.
