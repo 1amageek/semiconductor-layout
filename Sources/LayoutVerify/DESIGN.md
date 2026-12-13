@@ -238,3 +238,15 @@ batch or incremental materialization. Technology JSON stores the explicit
 operation so earlier readers reject it as unknown. Layer construction
 remains cell-local. The raw materialization helpers require prevalidated
 rules, as for other distance-bearing operations.
+
+## Physical minimum-cut count
+
+LayoutDRCService owns [cut counting](../../SPEC.md#physical-minimum-cut-count).
+Source eligibility and diagnostic IDs remain scoped to each conductor pair.
+Eligible shape regions and expanded via rectangles contribute their integer
+polygons to a pair-local MaskGeometry Region. Region.connectedComponents
+groups those polygons using edge connectivity. Test whole components for
+positive area in the overlap. Propagate geometry errors. Temporary input
+storage scales with contributing polygons, independent of the rule threshold.
+Batch and incremental evaluation use the same function. No persistent state,
+new format or concurrency boundary is involved.

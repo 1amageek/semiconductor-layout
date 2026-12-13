@@ -48,6 +48,20 @@ extension LayoutDRCService {
                         continue
                     }
 
+                    var openings = Region()
+                    func addCut(_ geometry: LayoutGeometry) throws -> Bool {
+                        let coverage = try geometryToRegion(geometry, dbu: dbu)
+                        let start = openings.polygons.count
+                        for feature in coverage.connectedComponents() {
+                            let intersection = try overlap.region.intersection(feature)
+                            guard let bounds = intersection.boundingBox,
+                                  bounds.maxX > bounds.minX, bounds.maxY > bounds.minY else { continue }
+                            // Clipping the feature could split a single cut across an overlap hole.
+                            openings.polygons.append(contentsOf: feature.polygons)
+                        }
+                        return openings.polygons.count > start
+                    }
+
                     let explicitCutIDs = try explicitCutShapes.compactMap { entry -> UUID? in
                         let (cutIndex, cutShape) = entry
                         if let sharedNetID {
@@ -55,32 +69,23 @@ extension LayoutDRCService {
                         } else {
                             guard sourceNets[.shape(cutIndex)] == nil else { return nil }
                         }
-                        guard try intersectsPositiveArea(cutShape.geometry, region: overlap.region, dbu: dbu) else {
+                        guard try addCut(cutShape.geometry) else {
                             return nil
                         }
                         return cutShape.id
                     }
                     var viaIDs: [UUID] = []
-                    var seenViaIndices: Set<Int> = []
-                    let viaCutCount = try matchingVias.reduce(into: 0) { count, entry in
-                        if let sharedNetID {
-                            guard sourceNets[.via(entry.index)] == nil || sourceNets[.via(entry.index)] == sharedNetID else { return }
-                        } else {
-                            guard sourceNets[.via(entry.index)] == nil else { return }
-                        }
-                        var contributed = false
+                    for entry in matchingVias {
+                        if let net = sourceNets[.via(entry.index)], net != sharedNetID { continue }
+                        let start = openings.polygons.count
                         for rect in entry.rects {
-                            guard try intersectsPositiveArea(.rect(rect), region: overlap.region, dbu: dbu) else {
-                                continue
-                            }
-                            count += 1
-                            contributed = true
+                            _ = try addCut(.rect(rect))
                         }
-                        if contributed, seenViaIndices.insert(entry.index).inserted {
+                        if openings.polygons.count > start {
                             viaIDs.append(entry.via.id)
                         }
                     }
-                    let cutCount = explicitCutIDs.count + viaCutCount
+                    let cutCount = openings.connectedComponents().count
                     guard sharedNetID != nil || cutCount > 0 else { continue }
                     guard cutCount < rule.minimumCount else { continue }
 
@@ -227,11 +232,5 @@ extension LayoutDRCService {
         guard !overlap.isEmpty, let box = overlap.boundingBox else { return nil }
         guard box.maxX > box.minX, box.maxY > box.minY else { return nil }
         return (overlap, irBoundingBoxToRect(box, dbu: dbu))
-    }
-
-    private func intersectsPositiveArea(_ geometry: LayoutGeometry, region: Region, dbu: Double) throws -> Bool {
-        let intersection = try region.intersection(try geometryToRegion(geometry, dbu: dbu))
-        guard !intersection.isEmpty, let bounds = intersection.boundingBox else { return false }
-        return bounds.maxX > bounds.minX && bounds.maxY > bounds.minY
     }
 }

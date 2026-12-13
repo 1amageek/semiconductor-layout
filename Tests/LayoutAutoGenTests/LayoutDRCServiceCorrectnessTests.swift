@@ -660,6 +660,47 @@ struct LayoutDRCServiceCorrectnessTests {
         #expect(violation?.netIDs.isEmpty == true)
     }
 
+    @Test func minimumCutRuleCountsPhysicalOpeningsAcrossRepresentations() throws {
+        let m2 = LayoutLayerID(name: "M2", purpose: "drawing")
+        let cut = LayoutLayerID(name: "VIA1", purpose: "cut")
+        let tech = minimumCutTech(m2: m2, cut: cut, minimumCount: 2)
+        let bottom = rect(x: 0, y: 0, width: 1, height: 1)
+        let top = shape(layer: m2, x: 0, y: 0, width: 1, height: 1)
+        let first = shape(layer: cut, x: 0.2, y: 0.2, width: 0.1, height: 0.1)
+        let via = LayoutVia(viaDefinitionID: "VIA1", position: LayoutPoint(x: 0.25, y: 0.25))
+        let mixed = document(shapes: [bottom, top, first], vias: [via])
+        let result = LayoutDRCService().run(document: mixed, tech: tech)
+        let failure = result.violations.first { $0.kind == .minimumCut }
+        #expect(failure?.measured == 1)
+        #expect(failure?.shapeIDs == [bottom.id, top.id, first.id])
+        #expect(failure?.viaIDs == [via.id])
+
+        for (x, y, joined) in [(0.2, 0.2, true), (0.25, 0.2, true), (0.3, 0.2, true),
+                               (0.3, 0.3, false), (0.31, 0.2, false)] {
+            let second = shape(layer: cut, x: x, y: y, width: 0.1, height: 0.1)
+            let pair = document(shapes: [bottom, top, first, second])
+            let checked = LayoutDRCService().run(document: pair, tech: tech)
+            let violation = checked.violations.first { $0.kind == .minimumCut }
+            #expect(checked.diagnostics.isEmpty)
+            #expect((violation != nil) == joined)
+            if joined {
+                #expect(violation?.measured == 1)
+                #expect(violation?.shapeIDs == [bottom.id, top.id, first.id, second.id])
+            }
+        }
+
+        let last = shape(layer: cut, x: 0.4, y: 0.2, width: 0.1, height: 0.1)
+        let bridge = shape(layer: cut, x: 0.3, y: 0.2, width: 0.1, height: 0.1)
+        let session = try IncrementalDRCSession(
+            document: document(shapes: [bottom, top, first, last]), tech: tech
+        )
+        #expect(!session.currentResult.hasErrors)
+        let joined = try session.apply(LayoutEditDelta(addedShapes: [bridge]))
+        #expect(joined.result.violations.first { $0.kind == .minimumCut }?.measured == 1)
+        let split = try session.apply(LayoutEditDelta(removedShapeIDs: [bridge.id]))
+        #expect(!split.result.hasErrors)
+    }
+
     @Test func minimumCutRuleIgnoresNetlessStandardMaskCrossingWithoutCuts() {
         let m2 = LayoutLayerID(name: "M2", purpose: "drawing")
         let cut = LayoutLayerID(name: "VIA1", purpose: "cut")

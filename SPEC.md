@@ -44,3 +44,20 @@ budgets. Additional checks, connectivity, devices and hierarchy retain the
 existing full-kernel requirements. No development or incremental admission
 is implied. Test both windings, boundary slopes, near misses, unsupported
 inputs and a multi-rule counterexample through LayoutDRCService.
+
+## Physical minimum-cut count
+
+For a conductor pair, retain the existing scoped net, stack and positive-area
+eligibility checks. Count physically distinct openings on the cut layer.
+Take the union of eligible explicit cut geometry and via cuts. Count each
+connected component intersecting the conductor overlap in positive area once.
+Positive-area intersections and shared nonzero edge segments join transitively.
+Point contact keeps openings separate. Count full features before intersection
+so a hole in the overlap cannot split a single opening. Retain every contributing
+shape and via ID in source order, including redundant representations.
+
+| Contract | Check |
+|---|---|
+| Count independent of source multiplicity | Duplicate shapes, via plus shape, transitive overlaps, separate and corner contacts |
+| Re-evaluation | Incremental changes and repair must agree with batch checks |
+| Standard masks | Same-layer GDS boundaries exercise exact geometry through DRCEngine |
