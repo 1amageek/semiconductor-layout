@@ -131,7 +131,7 @@ Source-bound DEF root terminal preservation in standard mask output is owned by
 canonical net incidence; the adapter guarantees exact paired geometry/text
 admission. Host composition and actual TOP LVS proof remain upper-layer owners.
 
-## Dependency revision compatibility
+## Historical dependency revision compatibility
 
 Mask `83c926044838fe12f579bc9d2526a8e55899fa60` adds a separate explicit-source
 DEF intake profile. LayoutIO continues to consume the ordinary DEF reader through
@@ -155,3 +155,91 @@ results belong to the
 [compatibility evidence](../../.verification/runs/s3-stageIII-20261013-2e1f3af7/s3m-layout/completion.json).
 This adoption establishes macOS CPU compatibility, not Metal, process or release
 qualification.
+
+## Source Distribution Boundary
+
+The root MIT license applies to this package's owned source and documentation,
+with explicit owner authorization. Third-party source, dependency licenses,
+external tools, model/PDK inputs and their original notices retain their own
+terms; this grant does not relicense those materials. Existing source and
+resource bytes and any third-party headers remain intact.
+
+This isolated source selection does not establish dependency availability,
+execution qualification or process/signoff readiness. Dependency revision
+alignment and the consuming public-graph verification are separate gates.
+
+## Public Prerequisite Dependency Floor
+
+The root manifest selects the following public exact source revisions. This
+adoption retains every production/test/resource byte from selected source
+`dff91543bde691909418d87a784ca2412323048b`; only the manifest, generated lock,
+distribution documentation and authorized owned-code license may differ.
+
+| Dependency | Exact source revision |
+|---|---|
+| CircuiteFoundation | Stable `26.1021.1` / `7b5ab9cfcd89eccd04e98fb8355bd8ed4d5596c3` |
+| swift-mask-data | `4d6f160e405707220589ea0fcbf71c959204b610` |
+| SignoffToolSupport | `e15ea6cd60ca1957297aafbba839e51a478d735e` |
+
+A fresh canonical HTTPS SwiftPM resolution must retain only source-control
+checkouts at the selected revisions, with no mirrors, edited or path overrides.
+The resolved lock owns the actual transitive Crypto/ASN1 selection.
+
+The original native prerequisite gate built LayoutCore, LayoutTech, LayoutVerify
+and LayoutIO through their original test products on its recorded dependency graph. Focused geometry, signed
+path, pin direction, units, via placement/contact capture, standard-byte
+roundtrip and typed-refusal tests establish the consumed contracts. Their
+original assertions and fixture bytes are unchanged. This finite CPU scope
+does not establish Metal/editor execution, all format/backend behavior,
+foundry qualification or whole-package production readiness. The existing
+historical dependency notes retain their original revision/evidence bindings.
+
+## Retained Technology Source Admission
+
+The public mask dependency `4d6f160e405707220589ea0fcbf71c959204b610`
+retains the required `83c9260` source-admission contracts. LayoutIO retains
+oxide-scoped antenna statements and ordered qualified cut-layer enclosures
+through the source IR loader. Its existing model conversion refuses these
+facts with `unsupportedTechnologyAntenna` or `unsupportedTechnologyEnclosure`
+before constructing an unsupported physical-rule model. Source retention does
+not grant physical-rule application, and no declaration is erased to admit it.
+The mask legacy enclosure view and JSON migration remain owned by its
+[Technology Enclosure design](https://github.com/1amageek/swift-mask-data/blob/4d6f160e405707220589ea0fcbf71c959204b610/Sources/TechIR/TechnologyEnclosure/DESIGN.md).
+
+The finite native consumer profile includes the original antenna/enclosure
+source-loader and typed-refusal tests alongside geometry/path/pin/units/via
+controls. It changes no production implementation, guard, assertion or fixture.
+
+## Historical Stable Dependency Alignment (26.1021.0)
+
+This dependency-only successor starts at public
+`8c66b7bd6b44cab884b75ded9788a4ec548a1919`. All production, test, resource,
+product and license bytes and modes remained unchanged. That historical floor is
+recorded by public `11f1b45af482fc391adf7f3d3e81b58c8d3d8c3f` and its lock;
+SignoffToolSupport retained its original exact revision.
+The tracked lock must come from a fresh canonical HTTPS resolution of that floor.
+
+The changed consumer seam is the existing LayoutIO antenna/enclosure source
+admission through LEF and JSON. Qualification uses `LayoutIOTests`, filtered to
+`IRTechAntennaAdmissionTests|IRTechEnclosureAdmissionTests`, with the original
+fixtures and assertions. Original wider native results retain their own source
+and dependency bindings; they are not new-graph executions. No Metal/editor,
+physical-rule application or whole-package qualification follows from this step.
+
+
+## Foundation 26.1021.1 Metadata Successor
+
+This source-identical successor starts at public
+`11f1b45af482fc391adf7f3d3e81b58c8d3d8c3f`. The current dependency table above
+selects the published Foundation 26.1021.1 and matching public mask metadata
+successor. No dependency edge, product, production/test/resource/license byte,
+file mode, schema, numerical law, typed admission or default is changed.
+
+A new isolated canonical HTTPS resolve must produce the tracked lock and five
+clean source-control dependencies without path, edited or mirror overrides. The
+closed lower-package contracts supply the consumed interfaces; source-preserving
+metadata and resolution establish this dependency selection and availability,
+not new compiled or runtime behavior. The previous eight-declaration,
+17-case source-admission result retains its original Foundation 26.1021.0 graph.
+The final Physical consumer owns actual behavior on the composed new graph.
+No old runtime result is relabelled as execution on this successor graph.

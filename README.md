@@ -132,10 +132,39 @@ For a bounded verification run, invoke the eight test targets separately with
 shared scheme for the small editor API/resource shard. This keeps compilation and runner shutdown attributable
 to a single target while preserving the package-wide test surface.
 
-The package requires Swift 6.3 or later and macOS 26 or later. The package has
-local development dependencies on `CircuiteFoundation`, `swift-mask-data`, and
-`SignoffToolSupport`; downstream users should provide those package products
-through Swift Package Manager.
+The package requires Swift 6.3 or later and macOS 26 or later. The current
+prerequisite candidate uses stable CircuiteFoundation `26.1021.1`, swift-mask-data
+and SignoffToolSupport source floor documented in
+[DESIGN.md](DESIGN.md#public-prerequisite-dependency-floor), resolved through
+canonical HTTPS SwiftPM URLs without local overrides. Native qualification uses
+the fixed Swift 6.4.0 release compiler and original focused Core/Tech/Verify/IO
+contracts; it does not establish Metal/editor or whole-package qualification.
 
 See `DESIGN.md`, `REQUIREMENTS.md`, and `GOAL_STATUS.md` for the implementation
 contract and the hand-off boundary for domain-specific agents.
+
+## Retained Technology Source Admission
+
+The public mask dependency `4d6f160e405707220589ea0fcbf71c959204b610`
+retains the required `83c9260` source-admission contracts. LayoutIO retains
+oxide-scoped antenna statements and ordered qualified cut-layer enclosures
+through the source IR loader. Its existing model conversion refuses these
+facts with `unsupportedTechnologyAntenna` or `unsupportedTechnologyEnclosure`
+before constructing an unsupported physical-rule model. Source retention does
+not grant physical-rule application, and no declaration is erased to admit it.
+The mask legacy enclosure view and JSON migration remain owned by its
+[Technology Enclosure design](https://github.com/1amageek/swift-mask-data/blob/4d6f160e405707220589ea0fcbf71c959204b610/Sources/TechIR/TechnologyEnclosure/DESIGN.md).
+
+The finite native consumer profile includes the original antenna/enclosure
+source-loader and typed-refusal tests alongside geometry/path/pin/units/via
+controls. It changes no production implementation, guard, assertion or fixture.
+
+
+### Source-identical dependency metadata successor
+
+The Foundation 26.1021.1 / matching mask successor changes dependency metadata
+and its generated lock only; implementation, tests, resources and licenses retain
+public `11f1b45af482fc391adf7f3d3e81b58c8d3d8c3f` bytes and modes. Canonical
+resolution verifies the selected public graph. Earlier native test results retain
+their original graph; the final Physical consumer owns execution on the new graph.
+See the [owning dependency contract](DESIGN.md#foundation-2610211-metadata-successor).
