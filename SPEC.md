@@ -1,4 +1,59 @@
-# Cell-local derived layer erosion
+# SemiconductorLayout specification
+
+## Tool and agent responsibility
+
+This package computes, edits and verifies layout. Its caller, an agent or a
+person, chooses the goal, the edit, the conditions and the next step. The
+package stays fully useful to a developer when no agent exists.
+
+| Subject | Caller decides | Package returns |
+|---|---|---|
+| DRC, connectivity, extraction, LVS comparison | Document, cell, technology, electrical context and limits | Rule, location, measured and required value, identifiers and typed failures |
+| Requested repair | Cell, technology, budget and report path | Applied verified edits, every remaining violation with the reason it remains, and whether a fixed point was reached |
+| Requested net completion | Cell, net, layer, width, technology and route policy | Added geometry with connectivity and DRC facts before and after, or a typed failure |
+| Edits | Operation, target, geometry and identifiers | The edited document and its artifact identity |
+
+### Findings carry no proposal
+
+A violation, extraction issue, connectivity diagnosis or constraint result
+reports facts only. It has no suggested fix, repair hint, action list, priority
+or policy recommendation, and message text contains none. Flylines are measured
+gaps between islands. They are not a route.
+
+`suggestedActions` exists only on command failures and on DRC diagnostics that
+refuse input. It holds at most one entry, and only when the caller's input
+violates its contract: a malformed or missing field, an undefined reference, a
+missing or unreadable file, an unsupported format or schema, or a refused
+capture limit, which it names without a value. It is empty for unsupported
+geometry, geometry or routing failure, cancellation and write failure.
+
+### Requested repair
+
+`layout.fix-all-violations` and the editor's fix-all command run only when the
+caller requests them. Neither has a default budget. Every returned edit removes
+its violation without creating a new error in a complete DRC check. A residual
+states that the engine implements no strategy for the kind, that every evaluated
+edit was blocked, that the geometry is outside the editable cell, that required
+context is absent, or that the budget ran out. It never names another command.
+The sweep reports a fixed point only when no repairable violation remains.
+
+### Operation catalog
+
+`layout-command --action-domain` lists the operations this package executes. Each
+verification gate names a check that the operation itself performs. The catalog
+claims no approval and no check owned by another product.
+
+### Acceptance
+
+| Contract | Verification |
+|---|---|
+| Real DRC, connectivity and extraction findings keep their facts, and their JSON has no proposal key | `ToolResponsibilityBoundaryTests`, `DRCViolationMetadataTests`, `LiveLVSSessionTests` |
+| An input-contract failure names one correction and any other failure names none | `ToolResponsibilityBoundaryTests`, `LayoutCommandCLIOptionsTests` |
+| A sweep that exhausts its budget reports each remaining violation, including repairable ones | `LayoutRepairEngineTests`, `ToolResponsibilityBoundaryTests` |
+| A fix-all request without a budget is refused | `ToolResponsibilityBoundaryTests` |
+| The catalog has exactly the declared operation IDs and gates | `LayoutCommandRunnerTests`, `ToolResponsibilityBoundaryTests` |
+
+## Cell-local derived layer erosion
 
 LayoutVerify owns the meaning of `LayoutDerivedLayerRule.Operation.shrink`.
 For a positive finite distance on supported rectilinear cell-local inputs,

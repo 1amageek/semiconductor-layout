@@ -65,12 +65,7 @@ public struct LayoutDerivedLayerMaterializer: Sendable {
                         code: "drc.unsupported_derived_geometry",
                         severity: .error,
                         message: "Derived rule '\(rule.id)' cannot safely materialize \(geometryKind) geometry on layer '\(shape.layer.name):\(shape.layer.purpose)'.",
-                        cellID: cell.id,
-                        suggestedActions: [
-                            "convert_geometry_to_exact_supported_polygon",
-                            "run_with_exact_geometry_kernel",
-                            "inspect_derived_layer_rule"
-                        ]
+                        cellID: cell.id
                     ))
                 }
             }
@@ -87,7 +82,7 @@ public struct LayoutDerivedLayerMaterializer: Sendable {
                     code: "drc.invalid_rectangular_shrink",
                     severity: .error,
                     message: "Invalid rectangular erosion '\(rule.id)': \(reason)",
-                    suggestedActions: ["inspect_derived_layer_rule"]
+                    suggestedActions: ["correct_rectangular_shrink_rule"]
                 )
             }
             guard !rule.sourceLayers.isEmpty, let x = rule.operationWidth, let y = rule.operationDistance,

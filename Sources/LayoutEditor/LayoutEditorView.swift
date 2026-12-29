@@ -10,6 +10,9 @@ public struct LayoutEditorView: View {
     @State private var showFileImporter = false
     @State private var fileImportError: String?
 
+    /// The repair budget stated by the Fix All button.
+    private static let fixAllBudget = 64
+
     public init(viewModel: LayoutEditorViewModel) {
         self.viewModel = viewModel
     }
@@ -68,7 +71,7 @@ public struct LayoutEditorView: View {
                     lvsComparison: viewModel.lvsComparison,
                     verificationPending: viewModel.inPlaceVerificationPending,
                     onFocusViolation: { viewModel.focusViolation($0) },
-                    onFixAll: { viewModel.fixAllViolations() }
+                    onFixAll: { viewModel.fixAllViolations(budget: Self.fixAllBudget) }
                 )
             }
         }

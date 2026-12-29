@@ -2,10 +2,9 @@ import Foundation
 import LayoutCore
 import LayoutVerify
 
-/// Connectivity verdict of one diagnosed cell, in the terms an agent needs to
-/// decide the next routing step: per declared net whether it is whole, and for
-/// every open net WHERE the disconnected geometry sits (island footprints) and
-/// the shortest suggested connections between the pieces (flylines).
+/// Connectivity verdict of one diagnosed cell: per declared net whether it is
+/// whole, and for every open net where the disconnected geometry sits (island
+/// footprints) and the shortest measured gaps between the pieces (flylines).
 public struct LayoutConnectivityDiagnosisReport: Codable, Sendable, Equatable {
     /// Cell the analysis flattened, resolved like `--inspect-document`.
     public let electricalContext: LayoutElectricalContext
@@ -104,7 +103,7 @@ public struct LayoutConnectivityOpenDiagnosis: Codable, Sendable, Equatable {
     /// The disconnected conductor pieces; flyline island indices refer into
     /// this array.
     public let islands: [LayoutConnectivityIslandDiagnosis]
-    /// Minimum spanning tree of suggested connections over `islands`.
+    /// Minimum spanning tree of the shortest measured gaps over `islands`.
     public let flylines: [LayoutConnectivityFlylineDiagnosis]
 
     public init(
@@ -128,8 +127,7 @@ public struct LayoutConnectivityIslandDiagnosis: Codable, Sendable, Equatable {
     public let boundingBox: LayoutRect
     public let shapeCount: Int
     public let viaCount: Int
-    /// Occurrence-exact member geometry (layer + rect) — the rectangles a
-    /// route must land on to join this island.
+    /// Occurrence-exact member geometry (layer + rect) of this island.
     public let footprints: [LayoutConnectivityFootprintDiagnosis]
 
     public init(

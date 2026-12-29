@@ -172,174 +172,106 @@ public struct LayoutCommandFailureRenderer: Sendable {
         }
     }
 
+    /// Names the correction of the violated input contract, or nothing when the
+    /// failure is not an input-contract violation.
     private func suggestedActions(for error: any Error) -> [String] {
-        if error is LayoutIOError { return ["provide-selected-standard-cell-lef", "resolve-source-master-pin-and-net", "inspect-source-geometry-profile"] }
-        guard let error = error as? LayoutCommandError else {
-            return [
-                "inspect-layout-command-input",
-                "check-layout-command-logs",
-                "rerun-layout-command-after-fix",
-            ]
+        if let error = error as? LayoutIOError {
+            return correction(for: error).map { [$0] } ?? []
         }
+        guard let error = error as? LayoutCommandError else { return [] }
+        return correction(for: error).map { [$0] } ?? []
+    }
+
+    private func correction(for error: LayoutIOError) -> String? {
+        switch error {
+        case .fileNotFound, .readFailed:
+            return "provide-readable-input-file"
+        case .unsupportedFormat:
+            return "select-supported-layout-format"
+        case .missingStandardCellLibrary:
+            return "provide-standard-cell-library"
+        case .unresolvedCellMaster:
+            return "correct-cell-master-reference"
+        case .unresolvedTerminal:
+            return "correct-source-terminal-reference"
+        case .writeFailed,
+             .conversionFailed,
+             .incompatibleStandardCellMask,
+             .unsupportedStandardCellMask,
+             .unsupportedSourcePin,
+             .unsupportedTechnologyAntenna,
+             .unsupportedTechnologyEnclosure:
+            return nil
+        }
+    }
+
+    private func correction(for error: LayoutCommandError) -> String? {
         switch error {
         case .unsupportedSchemaVersion:
-            return [
-                "upgrade-layout-command-request-schema",
-                "regenerate-layout-command-request",
-            ]
+            return "provide-supported-request-schema-version"
         case .missingDocumentIDForNewDocument:
-            return [
-                "provide-document-id",
-                "provide-input-document-path",
-            ]
+            return "provide-document-id"
         case .missingRequiredArgument,
              .missingValueAfter,
              .missingCommandMode:
-            return [
-                "provide-required-layout-command-argument",
-                "inspect-layout-command-help",
-            ]
+            return "provide-required-layout-command-argument"
         case .duplicateCellID,
              .duplicateNetID,
              .duplicateShapeID,
              .duplicateLabelID,
              .duplicateViaID,
              .duplicateInstanceID,
-             .duplicateSelectionID,
-             .deterministicIDCollision:
-            return [
-                "inspect-existing-layout-ids",
-                "generate-unique-deterministic-id",
-                "retry-command-with-new-id",
-            ]
+             .duplicateSelectionID:
+            return "provide-unique-id"
         case .netNotFound:
-            return [
-                "inspect-cell-nets",
-                "use-existing-net-id",
-                "create-net-before-reference",
-            ]
+            return "provide-existing-net-id"
         case .cellNotFound:
-            return [
-                "inspect-layout-cells",
-                "use-existing-cell-id",
-                "create-cell-before-reference",
-            ]
+            return "provide-existing-cell-id"
         case .shapeNotFound:
-            return [
-                "inspect-cell-shapes",
-                "use-existing-shape-id",
-                "create-shape-before-reference",
-            ]
+            return "provide-existing-shape-id"
         case .viaNotFound:
-            return [
-                "inspect-cell-vias",
-                "use-existing-via-id",
-                "create-via-before-reference",
-            ]
+            return "provide-existing-via-id"
         case .instanceNotFound:
-            return [
-                "inspect-cell-instances",
-                "use-existing-instance-id",
-                "create-instance-before-reference",
-            ]
+            return "provide-existing-instance-id"
         case .missingRouteShapeID:
-            return [
-                "provide-route-shape-id",
-                "generate-route-segment-ids",
-            ]
+            return "provide-route-shape-id"
         case .invalidRectSize:
-            return [
-                "use-positive-rectangle-size",
-                "inspect-layout-command-geometry",
-            ]
+            return "provide-positive-size"
         case .invalidShapeGeometry:
-            return [
-                "repair-shape-geometry",
-                "use-positive-area-polygon-or-length-path",
-                "inspect-layout-command-geometry",
-            ]
+            return "provide-valid-shape-geometry"
         case .invalidResizeResult:
-            return [
-                "adjust-resize-delta",
-                "use-positive-rectangle-size",
-            ]
+            return "correct-resize-delta"
         case .invalidSplitCoordinate:
-            return [
-                "choose-split-coordinate-inside-shape",
-                "inspect-shape-bounds",
-            ]
+            return "provide-split-coordinate-inside-shape"
         case .invalidInstanceHierarchy:
-            return [
-                "select-non-recursive-reference-cell",
-                "inspect-instance-hierarchy",
-            ]
+            return "provide-acyclic-cell-reference"
         case .emptySelection:
-            return [
-                "select-shapes-or-instances",
-                "inspect-selection-payload",
-            ]
-        case .unsupportedResizeGeometry:
-            return [
-                "select-rectangle-shape",
-                "convert-geometry-before-resize",
-            ]
-        case .unsupportedSplitGeometry:
-            return [
-                "select-rectangle-shape",
-                "convert-geometry-before-split",
-            ]
+            return "provide-non-empty-selection"
+        case .unsupportedResizeGeometry,
+             .unsupportedSplitGeometry:
+            return "provide-rectangle-shape-id"
         case .invalidRepairBudget:
-            return [
-                "use-positive-repair-budget",
-                "inspect-repair-policy",
-            ]
+            return "provide-positive-repair-budget"
         case .invalidConstraint:
-            return [
-                "inspect-layout-constraint-payload",
-                "use-supported-analog-layout-constraint",
-                "rerun-constraint-validation",
-            ]
+            return "correct-layout-constraint"
         case .constraintMemberNotFound:
-            return [
-                "inspect-cell-shapes-and-instances",
-                "use-existing-constraint-member-id",
-                "create-member-before-constraint",
-            ]
+            return "provide-existing-constraint-member-id"
         case .invalidUUID:
-            return [
-                "provide-valid-uuid",
-                "inspect-layout-document-summary",
-            ]
+            return "provide-valid-uuid"
         case .invalidNumericValue:
-            return [
-                "provide-valid-numeric-value",
-                "inspect-layout-command-help",
-            ]
+            return "provide-valid-numeric-value"
         case .duplicateArgument:
-            return [
-                "remove-duplicate-cli-argument",
-                "inspect-layout-command-help",
-            ]
+            return "remove-duplicate-cli-argument"
         case .unknownArgument:
-            return [
-                "remove-unknown-cli-argument",
-                "inspect-layout-command-help",
-            ]
+            return "remove-unknown-cli-argument"
         case .invalidFormat:
-            return [
-                "select-supported-layout-format",
-                "inspect-layout-command-help",
-            ]
+            return "select-supported-layout-format"
         case .conflictingArguments:
-            return [
-                "choose-one-layout-command-mode",
-                "remove-conflicting-cli-argument",
-            ]
+            return "remove-conflicting-cli-argument"
         case .conflictingArtifactPath:
-            return [
-                "choose-distinct-artifact-paths",
-                "inspect-layout-command-artifact-plan",
-            ]
+            return "provide-distinct-artifact-paths"
+        case .deterministicIDCollision:
+            return nil
         }
     }
 }

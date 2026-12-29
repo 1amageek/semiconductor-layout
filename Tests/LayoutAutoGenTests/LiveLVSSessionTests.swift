@@ -291,30 +291,32 @@ struct LiveLVSSessionTests {
         #expect(issue.kind == .ambiguousDeviceType)
         #expect(issue.severity == .error)
         #expect(issue.code == "layout.extraction.ambiguous-device-type")
-        #expect(issue.policyApplicability == .layerMappingReviewRequired)
         #expect(issue.affectedLayers.map(DeviceExtractionSummary.layerIdentifier) == [
             "ACTIVE/drawing",
             "NIMP/drawing",
             "PIMP/drawing",
             "POLY/drawing",
         ])
-        #expect(issue.suggestedActions.contains("fix-implant-coverage"))
-        #expect(issue.suggestedActions.contains("review-device-extraction-profile"))
         #expect(result.summary.issueCount == 1)
         #expect(result.summary.errorCount == 1)
         #expect(result.summary.issueCountsByKind["ambiguousDeviceType"] == 1)
         #expect(result.summary.issueCountsByCode["layout.extraction.ambiguous-device-type"] == 1)
-        #expect(result.summary.issueCountsByPolicyApplicability["layerMappingReviewRequired"] == 1)
         #expect(result.summary.affectedLayers == [
             "ACTIVE/drawing",
             "NIMP/drawing",
             "PIMP/drawing",
             "POLY/drawing",
         ])
-        #expect(result.summary.suggestedActions.contains("review-device-extraction-profile"))
+        #expect(issue.message == "Channel overlaps neither or both MOS implants.")
+        let json = String(decoding: try JSONEncoder().encode(result), as: UTF8.self)
+        #expect(json.contains("issueCountsByCode"))
+        #expect(!json.contains("suggestedActions"))
+        #expect(!json.contains("policyApplicability"))
+        #expect(!json.contains("issueCountsByPolicyApplicability"))
+        #expect(!json.contains("policyReviewCandidateCount"))
     }
 
-    @Test func extractionIssueArtifactsRejectMissingPolicySummary() throws {
+    @Test func extractionIssueArtifactsRejectMissingSummaryAndIssueFields() throws {
         let incompleteJSON = """
         {
           "netlist": {

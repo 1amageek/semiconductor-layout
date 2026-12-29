@@ -20,15 +20,12 @@ import LayoutTech
 ///   rule.
 /// - `overlapShort`: displace one editable top-level participant by the
 ///   smallest rule-clean clearance that removes the same-layer short.
-/// - `exactOverlap`: currently reported as an explicit manual repair
-///   requirement; automated resize/create semantics are a separate rule
-///   family milestone.
-/// - `forbiddenLayer`: reported as an explicit manual repair requirement
-///   because the marker source geometry must be repaired or removed.
-/// - everything else: infeasible with the manual path named.
+/// - everything else: infeasible, naming the unsupported violation kind.
 ///
 /// Every candidate is validated against a private incremental-DRC mirror
-/// before being offered; the engine never returns an unverified delta.
+/// before being returned; the engine never returns an unverified delta.
+/// The caller chooses the document, technology, cell and budget. The engine
+/// runs only on request and returns no advice about residual violations.
 public struct LayoutRepairEngine {
     private let tech: LayoutTechDatabase
     private let document: LayoutDocument
@@ -78,24 +75,20 @@ public struct LayoutRepairEngine {
             return try minimumCutRepair(for: violation)
         case .overlapShort:
             return try shortRepair(for: violation, shapesByID: shapesByID)
-        case .disconnectedOpen:
+        case .disconnectedOpen, .exactOverlap, .forbiddenLayer, .notch, .rectOnly, .angle, .minEnclosedArea, .density, .extension, .ruleCoverage, .antenna:
             return .infeasible(.unsupportedKind(
-                "an open needs routing — use the route tool or finish-net"
-            ))
-        case .exactOverlap, .forbiddenLayer, .notch, .rectOnly, .angle, .minEnclosedArea, .density, .extension, .ruleCoverage, .antenna:
-            return .infeasible(.unsupportedKind(
-                "no automated strategy for \(violation.kind.rawValue) yet"
+                "no repair strategy is implemented for \(violation.kind.rawValue)"
             ))
         }
     }
 
     /// Applies repairs until no repairable violation remains, the budget
     /// runs out, or a round fixes nothing (oscillation guard). Returns
-    /// the applied summaries and every residual violation with its
-    /// infeasibility reason. The caller owns applying the deltas — this
-    /// sweep SIMULATES on a working copy and returns one combined delta
-    /// per applied repair in order.
-    public func sweep(budget: Int = 64) throws -> (repairs: [LayoutRepair], sweep: LayoutRepairSweep) {
+    /// the applied summaries and every residual violation with the reason it
+    /// remains, including repairable ones the budget did not reach. The
+    /// caller owns applying the deltas — this sweep SIMULATES on a working
+    /// copy and returns one combined delta per applied repair in order.
+    public func sweep(budget: Int) throws -> (repairs: [LayoutRepair], sweep: LayoutRepairSweep) {
         try requireVerification()
         var working = document
         var applied: [LayoutRepair] = []
@@ -128,12 +121,13 @@ public struct LayoutRepairEngine {
             .violations
         let engine = LayoutRepairEngine(document: working, tech: tech, cellID: cellID)
         try engine.requireVerification()
+        let residuals = try engine.residualReasons(in: violations)
         return (
             applied,
             LayoutRepairSweep(
                 appliedSummaries: summaries,
-                residuals: try engine.residualReasons(in: violations),
-                reachedFixedPoint: false
+                residuals: residuals,
+                reachedFixedPoint: !residuals.contains { $0.reason == .budgetExhausted }
             )
         )
     }
@@ -154,7 +148,7 @@ public struct LayoutRepairEngine {
         for violation in violations {
             switch try repair(for: violation) {
             case .repair:
-                continue
+                residuals.append((violation, .budgetExhausted))
             case .infeasible(let reason):
                 residuals.append((violation, reason))
             }
@@ -183,7 +177,7 @@ public struct LayoutRepairEngine {
         }
 
         // Try moving each participating shape along ±x/±y, smallest
-        // displacement first; offer the first verified candidate.
+        // displacement first; return the first verified candidate.
         let offsets = [
             LayoutPoint(x: deficit, y: 0),
             LayoutPoint(x: -deficit, y: 0),

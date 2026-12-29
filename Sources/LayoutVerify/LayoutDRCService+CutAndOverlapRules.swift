@@ -101,8 +101,7 @@ extension LayoutDRCService {
                         shapeIDs: [bottom.id, top.id] + explicitCutIDs,
                         viaIDs: viaIDs,
                         netIDs: sharedNetID.map { [$0.netID] } ?? [],
-                        netReferences: sharedNetID.map { [$0] } ?? [],
-                        suggestedFix: "Add cut features on \(rule.cutLayer.name) inside the overlap or reduce the conductor overlap so the connection is intentional and rule-clean."
+                        netReferences: sharedNetID.map { [$0] } ?? []
                     ))
                 }
             }
@@ -152,8 +151,7 @@ extension LayoutDRCService {
                     required: tolerance,
                     unit: "um",
                     shapeIDs: shapeIDs,
-                    netIDs: uniqueNetIDs(of: relatedShapes),
-                    suggestedFix: "Create or resize geometry on \(secondaryLayerNames) so its bounds match the primary feature."
+                    netIDs: uniqueNetIDs(of: relatedShapes)
                 ))
             }
         }

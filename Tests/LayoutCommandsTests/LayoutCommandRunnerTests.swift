@@ -1288,7 +1288,6 @@ struct LayoutCommandRunnerTests {
         #expect(addRect.maturity == "implemented")
         #expect(addRect.preconditions.contains("positive-rect-size"))
         #expect(addRect.preconditions.contains("net-ref-exists-when-present"))
-        #expect(addRect.verificationGates.contains("native-drc"))
         #expect(addRect.reversible)
 
         let addShape = try #require(snapshot.operations.first { $0.operationID == "layout.add-shape" })
@@ -1296,8 +1295,6 @@ struct LayoutCommandRunnerTests {
         #expect(addShape.inputRefs.contains("geometry"))
         #expect(addShape.preconditions.contains("valid-shape-geometry"))
         #expect(addShape.preconditions.contains("net-ref-exists-when-present"))
-        #expect(addShape.verificationGates.contains("native-drc"))
-        #expect(addShape.verificationGates.contains("native-lvs"))
         #expect(addShape.reversible)
 
         let finishNet = try #require(snapshot.operations.first { $0.operationID == "layout.finish-net" })
@@ -1312,8 +1309,6 @@ struct LayoutCommandRunnerTests {
         #expect(finishNet.effects.contains("optional-drc-report-produced"))
         #expect(finishNet.effects.contains("optional-open-net-reduction-verified"))
         #expect(finishNet.producedArtifacts.contains("layout-finish-net-report"))
-        #expect(finishNet.verificationGates.contains("native-drc"))
-        #expect(finishNet.verificationGates.contains("native-lvs"))
         #expect(finishNet.verificationGates.contains("optional-finish-net-drc-report"))
         #expect(finishNet.verificationGates.contains("optional-open-net-auto-route-gate"))
 
@@ -1322,13 +1317,11 @@ struct LayoutCommandRunnerTests {
         #expect(resizeShape.preconditions.contains("shape-is-resizable"))
         #expect(resizeShape.preconditions.contains("positive-resized-bounds"))
         #expect(resizeShape.effects.contains("shape-bounds-updated"))
-        #expect(resizeShape.verificationGates.contains("native-drc"))
 
         let deleteShape = try #require(snapshot.operations.first { $0.operationID == "layout.delete-shape" })
         #expect(deleteShape.maturity == "implemented")
-        #expect(deleteShape.preconditions.contains("delete-policy-approved"))
+        #expect(deleteShape.preconditions == ["cell-exists", "shape-exists"])
         #expect(deleteShape.effects.contains("shape-deleted"))
-        #expect(deleteShape.verificationGates.contains("native-lvs"))
 
         let splitShape = try #require(snapshot.operations.first { $0.operationID == "layout.split-shape" })
         #expect(splitShape.maturity == "implemented")
@@ -1336,7 +1329,6 @@ struct LayoutCommandRunnerTests {
         #expect(splitShape.preconditions.contains("valid-split-coordinate"))
         #expect(splitShape.effects.contains("shape-split"))
         #expect(splitShape.effects.contains("child-shapes-created"))
-        #expect(splitShape.verificationGates.contains("native-drc"))
 
         let addInstance = try #require(snapshot.operations.first { $0.operationID == "layout.add-instance" })
         #expect(addInstance.maturity == "implemented")
@@ -1344,7 +1336,6 @@ struct LayoutCommandRunnerTests {
         #expect(addInstance.preconditions.contains("acyclic-cell-hierarchy"))
         #expect(addInstance.preconditions.contains("terminal-net-refs-exist-when-present"))
         #expect(addInstance.effects.contains("instance-created"))
-        #expect(addInstance.verificationGates.contains("native-lvs"))
 
         let addGuardRing = try #require(snapshot.operations.first { $0.operationID == "layout.add-guard-ring" })
         #expect(addGuardRing.maturity == "implemented")
@@ -1352,7 +1343,6 @@ struct LayoutCommandRunnerTests {
         #expect(addGuardRing.preconditions.contains("guard-ring-rules-available"))
         #expect(addGuardRing.effects.contains("guard-ring-contact-array-created"))
         #expect(addGuardRing.producedArtifacts.contains("layout-guard-ring-report"))
-        #expect(addGuardRing.verificationGates.contains("native-drc"))
 
         let placeAnalogArray = try #require(snapshot.operations.first { $0.operationID == "layout.place-analog-array" })
         #expect(placeAnalogArray.maturity == "implemented")
@@ -1360,7 +1350,6 @@ struct LayoutCommandRunnerTests {
         #expect(placeAnalogArray.preconditions.contains("slot-labels-satisfy-common-centroid"))
         #expect(placeAnalogArray.effects.contains("instance-transforms-updated"))
         #expect(placeAnalogArray.producedArtifacts.contains("layout-analog-array-report"))
-        #expect(placeAnalogArray.verificationGates.contains("layout-constraint-validation"))
 
         let moveInstance = try #require(snapshot.operations.first { $0.operationID == "layout.move-instance" })
         #expect(moveInstance.maturity == "implemented")
@@ -1440,45 +1429,17 @@ struct LayoutCommandRunnerTests {
         ]
         #expect(Set(snapshot.operations.filter(\.reversible).map(\.operationID)) == requiredOperationIDs.subtracting(nonReversibleOperationIDs))
 
-        let geometryEditIDs: Set<String> = [
-            "layout.add-rect",
-            "layout.add-shape",
-            "layout.finish-net",
-            "layout.translate-shape",
-            "layout.resize-shape",
-            "layout.delete-shape",
-            "layout.split-shape",
-            "layout.add-via",
-            "layout.place-analog-array",
-            "layout.add-instance",
-            "layout.move-instance",
-            "layout.rotate-instance",
-            "layout.mirror-instance",
-            "layout.flatten-instance",
-            "layout.fix-all-violations",
+        let additionalGates: [String: [String]] = [
+            "layout.finish-net": ["optional-finish-net-drc-report", "optional-open-net-auto-route-gate"],
+            "layout.fix-all-violations": ["repair-delta-verification"],
+            "layout.validate-constraints": ["layout-constraint-validation"],
         ]
-        for operation in snapshot.operations where geometryEditIDs.contains(operation.operationID) {
-            #expect(operation.verificationGates.contains("native-drc"), "\(operation.operationID) must be DRC-verifiable")
-        }
-
-        let electricalEditIDs: Set<String> = [
-            "layout.add-shape",
-            "layout.finish-net",
-            "layout.translate-shape",
-            "layout.resize-shape",
-            "layout.delete-shape",
-            "layout.split-shape",
-            "layout.add-label",
-            "layout.add-via",
-            "layout.add-instance",
-            "layout.place-analog-array",
-            "layout.move-instance",
-            "layout.rotate-instance",
-            "layout.mirror-instance",
-            "layout.flatten-instance",
-        ]
-        for operation in snapshot.operations where electricalEditIDs.contains(operation.operationID) {
-            #expect(operation.verificationGates.contains("native-lvs"), "\(operation.operationID) must be LVS-verifiable")
+        for operation in snapshot.operations {
+            #expect(
+                Set(operation.verificationGates)
+                    == Set(["artifact-integrity"] + additionalGates[operation.operationID, default: []]),
+                "\(operation.operationID) must list only the checks it performs"
+            )
         }
 
         let optionalNetOperationIDs: Set<String> = [

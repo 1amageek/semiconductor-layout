@@ -7,8 +7,7 @@ import LayoutCore
 public struct AntennaJumperFailure: Hashable, Sendable, CustomStringConvertible {
     public enum Reason: Hashable, Sendable {
         /// No via definition has the violating layer as its bottom, so
-        /// there is no upper layer to bridge through. Top-layer violations
-        /// need an antenna diode or diffusion tie instead of a jumper.
+        /// there is no upper layer to bridge through.
         case noBridgeLayerAbove(LayoutLayerID)
         /// The violating layer or the bridge layer has no rule set, so
         /// landing pads and the split gap cannot be sized.
@@ -32,7 +31,7 @@ public struct AntennaJumperFailure: Hashable, Sendable, CustomStringConvertible 
         let location = "gate at (\(gatePosition.x), \(gatePosition.y)) on \(layer.name)"
         switch reason {
         case .noBridgeLayerAbove(let layerID):
-            return "\(location): no conductor layer above \(layerID.name) to bridge through; needs an antenna diode or diffusion tie"
+            return "\(location): no conductor layer above \(layerID.name) to bridge through"
         case .missingLayerRules(let layerID):
             return "\(location): missing layer rules for \(layerID.name); cannot size the jumper"
         case .noSplittableWireNearGate:

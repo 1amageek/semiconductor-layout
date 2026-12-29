@@ -5,6 +5,7 @@ public struct LayoutDRCDiagnostic: Hashable, Sendable, Codable {
     public var severity: LayoutDRCDiagnosticSeverity
     public var message: String
     public var cellID: UUID?
+    /// Corrections of input that violates its own contract; empty for findings and tool failures.
     public var suggestedActions: [String]
 
     public init(

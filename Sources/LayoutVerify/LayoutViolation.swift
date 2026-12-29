@@ -22,7 +22,6 @@ public struct LayoutViolation: Identifiable, Hashable, Sendable, Codable {
     public var netReferences: [LayoutConductorSnapshot.NetReference]
     /// Original source pin indices within that same hierarchy generation.
     public var sourcePinIndices: [Int]
-    public var suggestedFix: String?
 
     public init(
         id: UUID? = nil,
@@ -40,8 +39,7 @@ public struct LayoutViolation: Identifiable, Hashable, Sendable, Codable {
         pinIDs: [UUID] = [],
         netIDs: [UUID] = [],
         netReferences: [LayoutConductorSnapshot.NetReference] = [],
-        sourcePinIndices: [Int] = [],
-        suggestedFix: String? = nil
+        sourcePinIndices: [Int] = []
     ) {
         self.id = id ?? Self.deterministicID(
             kind: kind,
@@ -58,8 +56,7 @@ public struct LayoutViolation: Identifiable, Hashable, Sendable, Codable {
             pinIDs: pinIDs,
             netIDs: netIDs,
             netReferences: netReferences,
-            sourcePinIndices: sourcePinIndices,
-            suggestedFix: suggestedFix
+            sourcePinIndices: sourcePinIndices
         )
         self.kind = kind
         self.ruleID = ruleID
@@ -76,7 +73,6 @@ public struct LayoutViolation: Identifiable, Hashable, Sendable, Codable {
         self.netIDs = netIDs
         self.netReferences = netReferences
         self.sourcePinIndices = sourcePinIndices
-        self.suggestedFix = suggestedFix
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -96,7 +92,6 @@ public struct LayoutViolation: Identifiable, Hashable, Sendable, Codable {
         case netIDs
         case netReferences
         case sourcePinIndices
-        case suggestedFix
     }
 
     public init(from decoder: Decoder) throws {
@@ -117,7 +112,6 @@ public struct LayoutViolation: Identifiable, Hashable, Sendable, Codable {
         netIDs = try container.decode([UUID].self, forKey: .netIDs)
         netReferences = try container.decode([LayoutConductorSnapshot.NetReference].self, forKey: .netReferences)
         sourcePinIndices = try container.decode([Int].self, forKey: .sourcePinIndices)
-        suggestedFix = try container.decodeIfPresent(String.self, forKey: .suggestedFix)
     }
 
     private static func deterministicID(
@@ -135,8 +129,7 @@ public struct LayoutViolation: Identifiable, Hashable, Sendable, Codable {
         pinIDs: [UUID],
         netIDs: [UUID],
         netReferences: [LayoutConductorSnapshot.NetReference],
-        sourcePinIndices: [Int],
-        suggestedFix: String?
+        sourcePinIndices: [Int]
     ) -> UUID {
         let parts = [
             "layout-violation",
@@ -155,7 +148,6 @@ public struct LayoutViolation: Identifiable, Hashable, Sendable, Codable {
             "netIDs=\(netIDs.map(\.uuidString).joined(separator: ","))",
             "netReferences=\(netReferences.map { "\($0.occurrenceIndex):\($0.netID.uuidString)" }.joined(separator: ","))",
             "sourcePinIndices=\(sourcePinIndices.map(String.init).joined(separator: ","))",
-            "suggestedFix=\(suggestedFix ?? "")",
         ]
         let digest = SHA256.hash(data: Data(parts.joined(separator: "|").utf8))
         var bytes = Array(digest)

@@ -1,13 +1,13 @@
 import Foundation
 import LayoutCore
 
-/// A computed, ready-to-apply fix for one violation: the delta that
-/// resolves it, verified against a DRC mirror before being offered.
+/// The computed result of a requested repair for one violation: a delta that
+/// resolves it, verified against a DRC mirror before being returned.
 ///
-/// A repair is a GOAL artifact, not a suggestion string: applying its
-/// delta through the editor's single edit stream removes the violation
-/// without creating new error-class violations — that contract is checked
-/// at computation time, so an offered repair never surprises.
+/// Applying the delta through the editor's single edit stream removes the
+/// violation without creating new error-class violations. That contract is
+/// checked at computation time. Repairs are computed only when the caller
+/// requests one; DRC findings never carry them.
 public struct LayoutRepair: Sendable {
     /// The violation this repair resolves.
     public var violationID: UUID
@@ -26,10 +26,10 @@ public struct LayoutRepair: Sendable {
 /// Why a violation has no computed repair. Infeasibility is a first-class
 /// answer — the engine never silently skips a violation.
 public enum LayoutRepairInfeasibility: Sendable, Equatable {
-    /// The violation kind has no automated repair strategy yet; the
-    /// associated text names the manual path.
+    /// The engine implements no repair strategy for the violation kind
+    /// named by the associated text.
     case unsupportedKind(String)
-    /// Every candidate fix created new violations elsewhere.
+    /// Every evaluated edit created new violations elsewhere.
     case blockedByNeighbours
     /// The violating geometry is not rectangular; growth/displacement
     /// strategies need a rect.
@@ -39,6 +39,9 @@ public enum LayoutRepairInfeasibility: Sendable, Equatable {
     case childGeometry
     /// The violation payload lacks the references the strategy needs.
     case missingContext(String)
+    /// The caller's repair budget ran out before this violation, which has a
+    /// verified repair, was handled.
+    case budgetExhausted
 }
 
 public enum LayoutRepairOutcome: Sendable {
@@ -48,6 +51,7 @@ public enum LayoutRepairOutcome: Sendable {
 
 /// Result of a fix-all convergence run: what was applied, what remains
 /// with reasons, and whether a fixed point was reached within budget.
+/// Every violation that remains after the sweep appears in `residuals`.
 public struct LayoutRepairSweep: Sendable {
     public var appliedSummaries: [String]
     public var residuals: [(violation: LayoutViolation, reason: LayoutRepairInfeasibility)]

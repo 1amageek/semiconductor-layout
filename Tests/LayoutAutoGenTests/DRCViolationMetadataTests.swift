@@ -43,7 +43,6 @@ struct DRCViolationMetadataTests {
         #expect(violation?.required == 1.0)
         #expect(violation?.unit == "um2")
         #expect(violation?.shapeIDs == [shape.id])
-        #expect(violation?.suggestedFix != nil)
     }
 
     @Test("Connectivity violations carry shape and net evidence")
@@ -82,7 +81,6 @@ struct DRCViolationMetadataTests {
         #expect(Set(violation?.shapeIDs ?? []) == [first.id, second.id])
         #expect(Set(violation?.netIDs ?? []) == [firstNet, secondNet])
         #expect(Set(violation?.netReferences ?? []) == [.init(occurrenceIndex: 0, netID: firstNet), .init(occurrenceIndex: 0, netID: secondNet)])
-        #expect(violation?.suggestedFix != nil)
     }
 
     @Test("DRC diagnostic artifact round trips with stable rule evidence")
@@ -136,7 +134,7 @@ struct DRCViolationMetadataTests {
         #expect(decodedViolation.required == 1.0)
         #expect(decodedViolation.unit == "um2")
         #expect(decodedViolation.shapeIDs == [shapeID])
-        #expect(decodedViolation.suggestedFix == firstViolation.suggestedFix)
+        #expect(!String(decoding: artifactData, as: UTF8.self).contains("suggestedFix"))
 
         #expect(artifactData.count > 0)
         #expect(decodedViolation.ruleID == firstViolation.ruleID)
@@ -194,8 +192,7 @@ struct DRCViolationMetadataTests {
             shapeIDs: violation.shapeIDs,
             viaIDs: violation.viaIDs,
             pinIDs: violation.pinIDs,
-            netIDs: violation.netIDs,
-            suggestedFix: violation.suggestedFix
+            netIDs: violation.netIDs
         )
     }
 
@@ -212,6 +209,5 @@ struct DRCViolationMetadataTests {
         var viaIDs: [UUID]
         var pinIDs: [UUID]
         var netIDs: [UUID]
-        var suggestedFix: String?
     }
 }

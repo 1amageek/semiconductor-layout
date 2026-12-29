@@ -8,7 +8,7 @@ public struct ConnectivityOpen: Equatable, Sendable {
     /// The disconnected conductor pieces carrying this net, in canonical
     /// component order. Unconnected-pin opens can have zero or one island.
     public var islands: [ConnectivityIsland]
-    /// Minimum spanning tree of suggested connections over `islands`.
+    /// Minimum spanning tree of the shortest measured gaps over `islands`.
     public var flylines: [Flyline]
     /// Native captured pin indices whose full area has no conductor contact.
     public var unconnectedPinIndices: [Int] = []

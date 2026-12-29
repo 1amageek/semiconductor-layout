@@ -1,13 +1,12 @@
 import Foundation
 import LayoutCore
 
-/// A suggested connection between two islands of an open net: the
+/// The measured gap between two islands of an open net: the
 /// shortest straight segment between the nearest member rectangles of the
 /// two conductor pieces.
 ///
 /// The set of flylines for one open net forms a minimum spanning tree
-/// over its islands, so following every flyline closes the net with no
-/// redundant edges.
+/// over its islands by gap length. It is measured geometry, not a route.
 public struct Flyline: Equatable, Sendable {
     /// The open document net this flyline belongs to.
     public var netID: LayoutConductorSnapshot.NetReference

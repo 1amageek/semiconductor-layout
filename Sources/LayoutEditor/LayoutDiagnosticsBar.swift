@@ -59,7 +59,7 @@ public struct LayoutDiagnosticsBar: View {
                     if !staleKinds.isEmpty {
                         Label(staleSummary, systemImage: "clock.arrow.circlepath")
                             .foregroundStyle(.secondary)
-                            .help("These checks have not re-verified since the last edit; run DRC to refresh them.")
+                            .help("These checks have not re-verified since the last edit.")
                     }
                     connectivityChip
                     constraintChip
@@ -74,7 +74,7 @@ public struct LayoutDiagnosticsBar: View {
                         Button("Fix All", action: onFixAll)
                             .buttonStyle(.borderless)
                             .font(.caption)
-                            .help("Apply every computable repair until a fixed point; residuals stay listed with reasons.")
+                            .help("Apply computed repairs until a fixed point or the repair budget is reached. Remaining violations stay listed.")
                     }
                     Image(systemName: "chevron.down")
                         .rotationEffect(.degrees(isExpanded ? 0 : -90))

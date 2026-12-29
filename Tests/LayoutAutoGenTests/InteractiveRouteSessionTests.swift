@@ -119,7 +119,6 @@ struct InteractiveRouteSessionTests {
         let short = try #require(violations.first { $0.kind == .overlapShort })
         #expect(short.shapeIDs.contains(blocker.id))
         #expect(Set(short.netIDs) == Set([routeNet, blockerNet]))
-        #expect(short.suggestedFix != nil)
 
         let delta = session.commit()
         #expect(delta.addedShapes == legalPreview.delta.addedShapes)

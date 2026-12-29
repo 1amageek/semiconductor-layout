@@ -199,7 +199,6 @@ final class IncrementalDRCEquivalenceHarness {
         parts.append(violation.viaIDs.map(\.uuidString).sorted().joined(separator: ","))
         parts.append(violation.pinIDs.map(\.uuidString).sorted().joined(separator: ","))
         parts.append(violation.netIDs.map(\.uuidString).sorted().joined(separator: ","))
-        parts.append(violation.suggestedFix ?? "-")
         return parts.joined(separator: "|")
     }
 

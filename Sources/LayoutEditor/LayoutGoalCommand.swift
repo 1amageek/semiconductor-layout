@@ -6,8 +6,8 @@ import LayoutCore
 /// editor operation; replaying a recorded sequence on the same document
 /// reproduces the same geometry and the same verdicts.
 public enum LayoutGoalCommand: Sendable, Equatable, Codable {
-    /// Repair every repairable violation to a fixed point (N1).
-    case fixAllViolations
+    /// Apply at most `budget` computed repairs, one per violation (N1).
+    case fixAllViolations(budget: Int)
     /// Complete one open net, verification-gated (N3).
     case finishNet(UUID)
     /// Complete every finishable net to a fixed point (N3).

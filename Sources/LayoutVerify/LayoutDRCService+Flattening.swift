@@ -68,8 +68,7 @@ extension LayoutDRCService {
             shapeIDs: conflict.shapeIDs,
             viaIDs: conflict.viaIDs,
             pinIDs: conflict.pinIDs,
-            netIDs: conflict.netIDs,
-            suggestedFix: "Separate the connected geometry or map the instance terminals to the same net intentionally."
+            netIDs: conflict.netIDs
         )
     }
 

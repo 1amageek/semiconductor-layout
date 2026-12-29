@@ -34,48 +34,6 @@ public enum DeviceExtractionIssueKind: String, Hashable, Sendable, Codable {
             return "layout.extraction.conflicting-port"
         }
     }
-
-    public var defaultPolicyApplicability: DeviceExtractionPolicyApplicability {
-        switch self {
-        case .ambiguousDeviceType:
-            return .layerMappingReviewRequired
-        case .missingTerminal:
-            return .layoutRepairRequired
-        case .unrecognizedChannel:
-            return .layoutRepairRequired
-        case .shortedNet:
-            return .layoutRepairRequired
-        case .openNet:
-            return .layoutRepairRequired
-        case .conflictingPort:
-            return .netAnnotationRequired
-        }
-    }
-
-    public var defaultSuggestedActions: [String] {
-        switch self {
-        case .ambiguousDeviceType:
-            return ["fix-implant-coverage", "inspect-layer-mapping"]
-        case .missingTerminal:
-            return ["repair-terminal-connectivity", "inspect-contact-coverage"]
-        case .unrecognizedChannel:
-            return ["repair-channel-geometry", "inspect-active-poly-crossing"]
-        case .shortedNet:
-            return ["split-shorted-conductors", "inspect-net-annotations"]
-        case .openNet:
-            return ["connect-open-net", "inspect-net-annotations"]
-        case .conflictingPort:
-            return ["deduplicate-port-labels", "inspect-net-annotations"]
-        }
-    }
-}
-
-public enum DeviceExtractionPolicyApplicability: String, Hashable, Sendable, Codable {
-    case notApplicable
-    case layoutRepairRequired
-    case netAnnotationRequired
-    case layerMappingReviewRequired
-    case policyReviewCandidate
 }
 
 public struct DeviceExtractionIssue: Hashable, Sendable, Codable {
@@ -89,8 +47,6 @@ public struct DeviceExtractionIssue: Hashable, Sendable, Codable {
     public var affectedTerminal: ComparisonTerminalRole?
     public var affectedNet: ComparisonNetID?
     public var affectedLayers: [LayoutLayerID]
-    public var policyApplicability: DeviceExtractionPolicyApplicability
-    public var suggestedActions: [String]
 
     public init(
         kind: DeviceExtractionIssueKind,
@@ -102,9 +58,7 @@ public struct DeviceExtractionIssue: Hashable, Sendable, Codable {
         affectedDeviceKind: ComparisonDeviceKind? = nil,
         affectedTerminal: ComparisonTerminalRole? = nil,
         affectedNet: ComparisonNetID? = nil,
-        affectedLayers: [LayoutLayerID] = [],
-        policyApplicability: DeviceExtractionPolicyApplicability? = nil,
-        suggestedActions: [String]? = nil
+        affectedLayers: [LayoutLayerID] = []
     ) {
         self.kind = kind
         self.severity = severity
@@ -119,8 +73,6 @@ public struct DeviceExtractionIssue: Hashable, Sendable, Codable {
             if $0.name != $1.name { return $0.name < $1.name }
             return $0.purpose < $1.purpose
         }
-        self.policyApplicability = policyApplicability ?? kind.defaultPolicyApplicability
-        self.suggestedActions = suggestedActions ?? kind.defaultSuggestedActions
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -134,8 +86,6 @@ public struct DeviceExtractionIssue: Hashable, Sendable, Codable {
         case affectedTerminal
         case affectedNet
         case affectedLayers
-        case policyApplicability
-        case suggestedActions
     }
 
     public init(from decoder: Decoder) throws {
@@ -153,10 +103,5 @@ public struct DeviceExtractionIssue: Hashable, Sendable, Codable {
             if $0.name != $1.name { return $0.name < $1.name }
             return $0.purpose < $1.purpose
         }
-        policyApplicability = try container.decode(
-            DeviceExtractionPolicyApplicability.self,
-            forKey: .policyApplicability
-        )
-        suggestedActions = try container.decode([String].self, forKey: .suggestedActions)
     }
 }

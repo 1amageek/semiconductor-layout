@@ -80,8 +80,7 @@ public struct DeviceExtractor: Sendable {
         for pin in connectivity.snapshot.pins where pin.componentIndices.count != 1 && pins[pin.sourcePinIndex].role != .bulk {
             issues.append(DeviceExtractionIssue(kind: .openNet,
                 message: "Pin '\(pins[pin.sourcePinIndex].name)' contacts \(pin.componentIndices.count) conductor islands.",
-                region: pinRect(pins[pin.sourcePinIndex]), policyApplicability: .layoutRepairRequired,
-                suggestedActions: ["connect-pin-to-one-island"]))
+                region: pinRect(pins[pin.sourcePinIndex])))
         }
         // Declared nets that carry a NAME speak the same currency as
         // `.subckt` references ("pin:<name>"); anonymous net IDs keep the
@@ -227,9 +226,7 @@ public struct DeviceExtractor: Sendable {
                     message: "ACTIVE geometry is not an axis-aligned rectangle.",
                     region: LayoutGeometryAnalysis.boundingBox(for: shape.geometry),
                     shapeIDs: [shape.id],
-                    affectedLayers: [activeLayer],
-                    policyApplicability: .layoutRepairRequired,
-                    suggestedActions: ["replace-active-with-rectangular-geometry", "inspect-layer-mapping"]
+                    affectedLayers: [activeLayer]
                 ))
                 continue
             }
@@ -275,9 +272,7 @@ public struct DeviceExtractor: Sendable {
                         message: "POLY covers the whole ACTIVE; no source/drain regions remain.",
                         region: channel,
                         shapeIDs: [shapes[active.flatIndex].id, shape.id],
-                        affectedLayers: [activeLayer, polyLayer],
-                        policyApplicability: .layoutRepairRequired,
-                        suggestedActions: ["repair-channel-geometry", "inspect-active-poly-crossing"]
+                        affectedLayers: [activeLayer, polyLayer]
                     ))
                     invalid = true
                 case (false, false):
@@ -286,9 +281,7 @@ public struct DeviceExtractor: Sendable {
                         message: "POLY only partially crosses ACTIVE; the channel is not a full crossing.",
                         region: channel,
                         shapeIDs: [shapes[active.flatIndex].id, shape.id],
-                        affectedLayers: [activeLayer, polyLayer],
-                        policyApplicability: .layoutRepairRequired,
-                        suggestedActions: ["repair-channel-geometry", "inspect-active-poly-crossing"]
+                        affectedLayers: [activeLayer, polyLayer]
                     ))
                     invalid = true
                 case (true, false):
@@ -320,9 +313,7 @@ public struct DeviceExtractor: Sendable {
                     message: "ACTIVE carries channels of mixed orientation.",
                     region: actives[activeOrdinal].rect,
                     shapeIDs: [shapes[active.flatIndex].id] + channels.map { shapes[$0.polyFlatIndex].id },
-                    affectedLayers: [activeLayer, polyLayer],
-                    policyApplicability: .layoutRepairRequired,
-                    suggestedActions: ["repair-channel-geometry", "inspect-active-poly-crossing"]
+                    affectedLayers: [activeLayer, polyLayer]
                 ))
                 result[activeOrdinal] = Optional<[Channel]>.none
                 continue
@@ -345,9 +336,7 @@ public struct DeviceExtractor: Sendable {
                     message: "Channels overlap on one ACTIVE.",
                     region: actives[activeOrdinal].rect,
                     shapeIDs: [shapes[active.flatIndex].id] + channels.map { shapes[$0.polyFlatIndex].id },
-                    affectedLayers: [activeLayer, polyLayer],
-                    policyApplicability: .layoutRepairRequired,
-                    suggestedActions: ["repair-channel-geometry", "inspect-active-poly-crossing"]
+                    affectedLayers: [activeLayer, polyLayer]
                 ))
                 result[activeOrdinal] = Optional<[Channel]>.none
                 continue
@@ -654,9 +643,7 @@ public struct DeviceExtractor: Sendable {
                     message: "One connected island carries \(declared.count) declared nets.",
                     region: islandBounds(island, connectivity: connectivity) ?? .zero,
                     shapeIDs: islandShapeIDs(island, connectivity: connectivity),
-                    affectedLayers: islandLayers(island, connectivity: connectivity),
-                    policyApplicability: .layoutRepairRequired,
-                    suggestedActions: ["split-shorted-conductors", "inspect-net-annotations"]
+                    affectedLayers: islandLayers(island, connectivity: connectivity)
                 ))
             }
             let base: ComparisonNetID
@@ -681,9 +668,7 @@ public struct DeviceExtractor: Sendable {
                     region: islandBounds(island, connectivity: connectivity) ?? .zero,
                     shapeIDs: islandShapeIDs(island, connectivity: connectivity),
                     affectedNet: base,
-                    affectedLayers: islandLayers(island, connectivity: connectivity),
-                    policyApplicability: .layoutRepairRequired,
-                    suggestedActions: ["connect-open-net", "inspect-net-annotations"]
+                    affectedLayers: islandLayers(island, connectivity: connectivity)
                 ))
                 usedNames[base] = priorUses + 1
                 names.append(ComparisonNetID("island:\(island):open:\(base.rawValue)"))
@@ -796,13 +781,7 @@ public struct DeviceExtractor: Sendable {
                         message: "Channel overlaps neither or both MOS implants.",
                         region: channel.rect,
                         shapeIDs: [shapes[active.flatIndex].id, shapes[channel.polyFlatIndex].id],
-                        affectedLayers: [activeLayer, nimpLayer, pimpLayer, polyLayer],
-                        policyApplicability: .layerMappingReviewRequired,
-                        suggestedActions: [
-                            "fix-implant-coverage",
-                            "inspect-layer-mapping",
-                            "review-device-extraction-profile"
-                        ]
+                        affectedLayers: [activeLayer, nimpLayer, pimpLayer, polyLayer]
                     ))
                     continue
                 }
@@ -822,9 +801,7 @@ public struct DeviceExtractor: Sendable {
                         shapeIDs: [shapes[active.flatIndex].id],
                         affectedDeviceKind: kind,
                         affectedTerminal: role,
-                        affectedLayers: [activeLayer],
-                        policyApplicability: .layoutRepairRequired,
-                        suggestedActions: ["repair-terminal-diffusion", "inspect-contact-coverage"]
+                        affectedLayers: [activeLayer]
                     ))
                     return ComparisonNetID("unconnected:\(active.flatIndex):\(channelOrdinal):\(role.rawValue)")
                 }
@@ -837,9 +814,7 @@ public struct DeviceExtractor: Sendable {
                         shapeIDs: [shapes[channel.polyFlatIndex].id],
                         affectedDeviceKind: kind,
                         affectedTerminal: .gate,
-                        affectedLayers: [polyLayer],
-                        policyApplicability: .layoutRepairRequired,
-                        suggestedActions: ["repair-gate-poly-connectivity", "inspect-contact-coverage"]
+                        affectedLayers: [polyLayer]
                     ))
                     continue
                 }
@@ -916,9 +891,7 @@ public struct DeviceExtractor: Sendable {
                 region: activeRect,
                 affectedDeviceKind: deviceKind,
                 affectedTerminal: .bulk,
-                affectedLayers: [activeLayer, nimpLayer, pimpLayer],
-                policyApplicability: .layoutRepairRequired,
-                suggestedActions: ["add-bulk-tap", "inspect-bulk-pin-or-tap"]
+                affectedLayers: [activeLayer, nimpLayer, pimpLayer]
             ))
             return ComparisonNetID("bulk:default")
         }
@@ -997,9 +970,7 @@ public struct DeviceExtractor: Sendable {
                         kind: .conflictingPort,
                         message: "Port '\(name)' resolves to both \(existing.rawValue) and \(net.rawValue).",
                         region: region,
-                        affectedNet: net,
-                        policyApplicability: .netAnnotationRequired,
-                        suggestedActions: ["deduplicate-port-labels", "inspect-net-annotations"]
+                        affectedNet: net
                     ))
                 }
             } else {

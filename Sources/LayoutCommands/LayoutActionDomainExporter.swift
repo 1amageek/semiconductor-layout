@@ -1,3 +1,6 @@
+/// Describes the operations this package executes through `layout-command`.
+///
+/// Verification gates list only checks the operation itself performs.
 public struct LayoutActionDomainExporter: Sendable {
     public init() {}
 
@@ -85,7 +88,7 @@ public struct LayoutActionDomainExporter: Sendable {
             ],
             effects: ["rect-shape-created", "optional-net-assigned"],
             producedArtifacts: ["layout-document", "layout-command-result"],
-            verificationGates: ["artifact-integrity", "native-drc"],
+            verificationGates: ["artifact-integrity"],
             reversible: true
         )
     }
@@ -103,7 +106,7 @@ public struct LayoutActionDomainExporter: Sendable {
             ],
             effects: ["shape-created", "optional-net-assigned"],
             producedArtifacts: ["layout-document", "layout-command-result"],
-            verificationGates: ["artifact-integrity", "native-drc", "native-lvs"],
+            verificationGates: ["artifact-integrity"],
             reversible: true
         )
     }
@@ -139,8 +142,6 @@ public struct LayoutActionDomainExporter: Sendable {
             producedArtifacts: ["layout-document", "layout-command-result", "layout-finish-net-report"],
             verificationGates: [
                 "artifact-integrity",
-                "native-drc",
-                "native-lvs",
                 "optional-finish-net-drc-report",
                 "optional-open-net-auto-route-gate",
             ],
@@ -156,7 +157,7 @@ public struct LayoutActionDomainExporter: Sendable {
             preconditions: ["cell-exists", "shape-exists"],
             effects: ["shape-position-updated"],
             producedArtifacts: ["layout-document", "layout-command-result"],
-            verificationGates: ["artifact-integrity", "native-drc", "native-lvs"],
+            verificationGates: ["artifact-integrity"],
             reversible: true
         )
     }
@@ -169,7 +170,7 @@ public struct LayoutActionDomainExporter: Sendable {
             preconditions: ["cell-exists", "shape-exists", "shape-is-resizable", "positive-resized-bounds"],
             effects: ["shape-bounds-updated"],
             producedArtifacts: ["layout-document", "layout-command-result"],
-            verificationGates: ["artifact-integrity", "native-drc", "native-lvs"],
+            verificationGates: ["artifact-integrity"],
             reversible: true
         )
     }
@@ -179,10 +180,10 @@ public struct LayoutActionDomainExporter: Sendable {
             operationID: "layout.delete-shape",
             maturity: "implemented",
             inputRefs: ["document-ref", "cell-ref", "shape-ref"],
-            preconditions: ["cell-exists", "shape-exists", "delete-policy-approved"],
+            preconditions: ["cell-exists", "shape-exists"],
             effects: ["shape-deleted"],
             producedArtifacts: ["layout-document", "layout-command-result"],
-            verificationGates: ["artifact-integrity", "native-drc", "native-lvs"],
+            verificationGates: ["artifact-integrity"],
             reversible: true
         )
     }
@@ -201,7 +202,7 @@ public struct LayoutActionDomainExporter: Sendable {
             ],
             effects: ["shape-split", "shape-deleted", "child-shapes-created"],
             producedArtifacts: ["layout-document", "layout-command-result"],
-            verificationGates: ["artifact-integrity", "native-drc", "native-lvs"],
+            verificationGates: ["artifact-integrity"],
             reversible: true
         )
     }
@@ -219,7 +220,7 @@ public struct LayoutActionDomainExporter: Sendable {
             ],
             effects: ["label-created", "optional-net-assigned"],
             producedArtifacts: ["layout-document", "layout-command-result"],
-            verificationGates: ["artifact-integrity", "native-lvs"],
+            verificationGates: ["artifact-integrity"],
             reversible: true
         )
     }
@@ -237,7 +238,7 @@ public struct LayoutActionDomainExporter: Sendable {
             ],
             effects: ["via-created", "optional-net-assigned"],
             producedArtifacts: ["layout-document", "layout-command-result"],
-            verificationGates: ["artifact-integrity", "native-drc", "native-lvs"],
+            verificationGates: ["artifact-integrity"],
             reversible: true
         )
     }
@@ -259,7 +260,7 @@ public struct LayoutActionDomainExporter: Sendable {
             ],
             effects: ["design-intent-constraint-recorded"],
             producedArtifacts: ["layout-document", "layout-command-result"],
-            verificationGates: ["artifact-integrity", "layout-constraint-validation"],
+            verificationGates: ["artifact-integrity"],
             reversible: true
         )
     }
@@ -297,7 +298,7 @@ public struct LayoutActionDomainExporter: Sendable {
                 "layout-command-manifest",
                 "layout-guard-ring-report",
             ],
-            verificationGates: ["artifact-integrity", "native-drc", "layout-constraint-validation"],
+            verificationGates: ["artifact-integrity"],
             reversible: true
         )
     }
@@ -338,7 +339,7 @@ public struct LayoutActionDomainExporter: Sendable {
                 "layout-command-manifest",
                 "layout-analog-array-report",
             ],
-            verificationGates: ["artifact-integrity", "native-drc", "native-lvs", "layout-constraint-validation"],
+            verificationGates: ["artifact-integrity"],
             reversible: true
         )
     }
@@ -362,7 +363,7 @@ public struct LayoutActionDomainExporter: Sendable {
             ],
             effects: ["instance-created", "cell-hierarchy-updated"],
             producedArtifacts: ["layout-document", "layout-command-result"],
-            verificationGates: ["artifact-integrity", "native-drc", "native-lvs"],
+            verificationGates: ["artifact-integrity"],
             reversible: true
         )
     }
@@ -375,7 +376,7 @@ public struct LayoutActionDomainExporter: Sendable {
             preconditions: ["parent-cell-exists", "instance-exists"],
             effects: ["instance-translation-updated"],
             producedArtifacts: ["layout-document", "layout-command-result"],
-            verificationGates: ["artifact-integrity", "native-drc", "native-lvs"],
+            verificationGates: ["artifact-integrity"],
             reversible: true
         )
     }
@@ -388,7 +389,7 @@ public struct LayoutActionDomainExporter: Sendable {
             preconditions: ["parent-cell-exists", "instance-exists", "optional-explicit-pivot"],
             effects: ["instance-rotation-updated", "instance-translation-updated-when-pivoted"],
             producedArtifacts: ["layout-document", "layout-command-result"],
-            verificationGates: ["artifact-integrity", "native-drc", "native-lvs"],
+            verificationGates: ["artifact-integrity"],
             reversible: true
         )
     }
@@ -401,7 +402,7 @@ public struct LayoutActionDomainExporter: Sendable {
             preconditions: ["parent-cell-exists", "instance-exists", "valid-mirror-axis", "optional-explicit-origin"],
             effects: ["instance-mirror-updated", "instance-translation-updated-when-origin-provided"],
             producedArtifacts: ["layout-document", "layout-command-result"],
-            verificationGates: ["artifact-integrity", "native-drc", "native-lvs"],
+            verificationGates: ["artifact-integrity"],
             reversible: true
         )
     }
@@ -423,7 +424,7 @@ public struct LayoutActionDomainExporter: Sendable {
                 "deterministic-copy-ids-created",
             ],
             producedArtifacts: ["layout-document", "layout-command-result"],
-            verificationGates: ["artifact-integrity", "native-drc", "native-lvs"],
+            verificationGates: ["artifact-integrity"],
             reversible: true
         )
     }
@@ -447,7 +448,7 @@ public struct LayoutActionDomainExporter: Sendable {
                 "replacement-instance-created",
             ],
             producedArtifacts: ["layout-document", "layout-command-result"],
-            verificationGates: ["artifact-integrity", "native-drc", "native-lvs"],
+            verificationGates: ["artifact-integrity"],
             reversible: true
         )
     }
@@ -465,7 +466,7 @@ public struct LayoutActionDomainExporter: Sendable {
                 "layout-command-manifest",
                 "layout-repair-sweep-report",
             ],
-            verificationGates: ["artifact-integrity", "native-drc", "repair-delta-verification"],
+            verificationGates: ["artifact-integrity", "repair-delta-verification"],
             reversible: true
         )
     }

@@ -239,7 +239,7 @@ struct LayoutCommandCLIOptionsTests {
         #expect(failure.errorCode == "missing_document_id_for_new_document")
         #expect(failure.reason == "missing_input")
         #expect(failure.message == "documentID is required when inputDocumentPath is not provided")
-        #expect(failure.suggestedActions.contains("provide-document-id"))
+        #expect(failure.suggestedActions == ["provide-document-id"])
     }
 
     @Test("CLI JSON failure output includes invalid format code")
@@ -253,7 +253,7 @@ struct LayoutCommandCLIOptionsTests {
         #expect(failure.errorCode == "invalid_format")
         #expect(failure.reason == "invalid_cli_argument")
         #expect(failure.message == "Invalid layout file format: binary")
-        #expect(failure.suggestedActions.contains("select-supported-layout-format"))
+        #expect(failure.suggestedActions == ["select-supported-layout-format"])
     }
 
     @Test("CLI JSON failure output includes duplicate argument code")
@@ -267,11 +267,11 @@ struct LayoutCommandCLIOptionsTests {
         #expect(failure.errorCode == "duplicate_argument")
         #expect(failure.reason == "duplicate_identifier")
         #expect(failure.message == "Duplicate argument: --request")
-        #expect(failure.suggestedActions.contains("remove-duplicate-cli-argument"))
+        #expect(failure.suggestedActions == ["remove-duplicate-cli-argument"])
     }
 
-    @Test("CLI JSON failure output includes validation remediation actions")
-    func rendersValidationRemediationFailureOutput() throws {
+    @Test("CLI JSON failure output names the undefined reference")
+    func rendersUndefinedReferenceFailureOutput() throws {
         let missingNetID = try #require(UUID(uuidString: "00000000-0000-0000-0000-000000000101"))
         let output = try LayoutCommandFailureRenderer().jsonString(
             for: LayoutCommandError.netNotFound(missingNetID)
@@ -281,12 +281,11 @@ struct LayoutCommandCLIOptionsTests {
 
         #expect(failure.errorCode == "net_not_found")
         #expect(failure.reason == "missing_reference")
-        #expect(failure.suggestedActions.contains("inspect-cell-nets"))
-        #expect(failure.suggestedActions.contains("create-net-before-reference"))
+        #expect(failure.suggestedActions == ["provide-existing-net-id"])
     }
 
-    @Test("CLI JSON failure output includes geometry remediation actions")
-    func rendersGeometryRemediationFailureOutput() throws {
+    @Test("CLI JSON failure output names the malformed geometry")
+    func rendersMalformedGeometryFailureOutput() throws {
         let output = try LayoutCommandFailureRenderer().jsonString(
             for: LayoutCommandError.invalidShapeGeometry(kind: "polygon")
         )
@@ -295,7 +294,6 @@ struct LayoutCommandCLIOptionsTests {
 
         #expect(failure.errorCode == "invalid_shape_geometry")
         #expect(failure.reason == "invalid_geometry")
-        #expect(failure.suggestedActions.contains("repair-shape-geometry"))
-        #expect(failure.suggestedActions.contains("use-positive-area-polygon-or-length-path"))
+        #expect(failure.suggestedActions == ["provide-valid-shape-geometry"])
     }
 }

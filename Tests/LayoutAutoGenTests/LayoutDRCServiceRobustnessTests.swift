@@ -23,7 +23,7 @@ struct LayoutDRCServiceRobustnessTests {
         #expect(result.diagnostics.first?.code == "drc.target_cell_not_found")
         #expect(result.diagnostics.first?.severity == .error)
         #expect(result.diagnostics.first?.cellID == missingCellID)
-        #expect(result.diagnostics.first?.suggestedActions.contains("pass_existing_cell_id") == true)
+        #expect(result.diagnostics.first?.suggestedActions == ["pass_existing_cell_id"])
     }
 
     @Test func checkedRunRejectsMissingTargetCell() throws {

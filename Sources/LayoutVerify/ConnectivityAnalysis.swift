@@ -30,7 +30,7 @@ public struct ConnectivityAnalysis: Equatable, Sendable {
         return .init(occurrenceIndex: root, netID: netID)
     }
 
-    /// All suggested connections across every open net, for canvas
+    /// The measured island gaps of every open net, for canvas
     /// rendering.
     public var flylines: [Flyline] {
         opens.flatMap(\.flylines)

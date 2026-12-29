@@ -226,8 +226,7 @@ extension LayoutDRCService {
             required: rule.minEnclosure,
             unit: "um",
             shapeIDs: (innerContributors + outerContributors).map(\.id),
-            netIDs: uniqueNetIDs(of: innerContributors),
-            suggestedFix: "Expand the outer layer or shrink the inner layer to satisfy enclosure."
+            netIDs: uniqueNetIDs(of: innerContributors)
         )
     }
 
@@ -286,8 +285,7 @@ extension LayoutDRCService {
                     required: rule.minExtension,
                     unit: "um",
                     shapeIDs: shapeIDs,
-                    netIDs: uniqueNetIDs(of: relatedShapes),
-                    suggestedFix: "Extend \(rule.extendingLayer.name) \(rule.direction.rawValue)ly beyond \(rule.enclosedLayer.name) or adjust the device geometry."
+                    netIDs: uniqueNetIDs(of: relatedShapes)
                 ))
             }
         }
@@ -344,8 +342,7 @@ extension LayoutDRCService {
             required: max(definition.enclosure.top, definition.enclosure.bottom),
             unit: "um",
             viaIDs: [via.id],
-            netIDs: [via.netID].compactMap { $0 },
-            suggestedFix: "Add top and bottom metal coverage around the via cut."
+            netIDs: [via.netID].compactMap { $0 }
         )
     }
 

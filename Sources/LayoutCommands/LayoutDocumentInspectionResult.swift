@@ -21,7 +21,7 @@ public struct LayoutDocumentInspectionResult: Codable, Sendable, Equatable {
         summary: LayoutDocumentSummary,
         verification: LayoutDocumentInspectionVerification? = nil
     ) {
-        self.schemaVersion = .v2
+        self.schemaVersion = .v3
         self.status = status ?? verification?.status ?? "unverified"
         self.inputArtifact = inputArtifact
         self.technologyArtifact = technologyArtifact
@@ -104,7 +104,6 @@ public struct LayoutDocumentInspectionViolationSummary: Codable, Sendable, Equat
     public let netIDs: [UUID]
     public let netReferences: [LayoutConductorSnapshot.NetReference]
     public let sourcePinIndices: [Int]
-    public let suggestedFix: String?
 
     public init(
         id: UUID,
@@ -121,7 +120,6 @@ public struct LayoutDocumentInspectionViolationSummary: Codable, Sendable, Equat
         viaIDs: [UUID],
         pinIDs: [UUID],
         netIDs: [UUID],
-        suggestedFix: String?,
         netReferences: [LayoutConductorSnapshot.NetReference] = [], sourcePinIndices: [Int] = []
     ) {
         self.id = id
@@ -140,7 +138,6 @@ public struct LayoutDocumentInspectionViolationSummary: Codable, Sendable, Equat
         self.netIDs = netIDs
         self.netReferences = netReferences
         self.sourcePinIndices = sourcePinIndices
-        self.suggestedFix = suggestedFix
     }
 }
 

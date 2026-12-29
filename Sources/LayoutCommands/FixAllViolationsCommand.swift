@@ -6,7 +6,7 @@ public struct FixAllViolationsCommand: Codable, Sendable, Equatable {
     public let reportPath: String
     public let budget: Int
 
-    public init(cellID: UUID, technologyPath: String, reportPath: String, budget: Int = 64) {
+    public init(cellID: UUID, technologyPath: String, reportPath: String, budget: Int) {
         self.cellID = cellID
         self.technologyPath = technologyPath
         self.reportPath = reportPath

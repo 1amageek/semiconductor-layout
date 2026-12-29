@@ -20,8 +20,7 @@ extension LayoutDRCService {
             return [LayoutViolation(
                 kind: .antenna,
                 ruleID: "antenna.config.conductorStack",
-                message: "Antenna check could not run: \(error).",
-                suggestedFix: "Fix the via/contact definitions so their bottom-to-top layer relations form a DAG."
+                message: "Antenna check could not run: \(error)."
             )]
         }
 
@@ -34,8 +33,7 @@ extension LayoutDRCService {
                     kind: .antenna,
                     ruleID: antennaRuleID(rule),
                     message: "Antenna rule on layer \(rule.layerID.name) cannot be evaluated: the layer is not part of the conductor stack.",
-                    layer: rule.layerID,
-                    suggestedFix: "Connect \(rule.layerID.name) into the stack with a via/contact definition or remove the rule."
+                    layer: rule.layerID
                 ))
                 continue
             }
@@ -153,8 +151,7 @@ extension LayoutDRCService {
             violations.append(LayoutViolation(
                 kind: .antenna,
                 ruleID: "antenna.config.viaDefinition",
-                message: "Antenna connectivity cannot include vias with unknown definition '\(definitionID)'.",
-                suggestedFix: "Add the via/contact definition to the technology database."
+                message: "Antenna connectivity cannot include vias with unknown definition '\(definitionID)'."
             ))
         }
 
@@ -166,8 +163,7 @@ extension LayoutDRCService {
                         ruleID: "antenna.config.gatePinLayer",
                         message: "Gate pin '\(pin.name)' sits on layer \(pin.layer.name) outside the conductor stack; its antenna exposure cannot be evaluated.",
                         layer: pin.layer,
-                        pinIDs: [pin.id],
-                        suggestedFix: "Place the gate pin on a conductor-stack layer or connect its layer with a via/contact definition."
+                        pinIDs: [pin.id]
                     ))
                 }
                 continue
@@ -321,8 +317,7 @@ extension LayoutDRCService {
                                 shapeIDs: layerShapes.map(\.id),
                                 viaIDs: componentViaIDs,
                                 pinIDs: gatePins.map(\.id),
-                                netIDs: componentNetIDs,
-                                suggestedFix: "Insert an upper-layer jumper near the gate, add an antenna diode or diffusion tie, or reduce the metal area collected before the gate."
+                                netIDs: componentNetIDs
                             ))
                         }
                     }
@@ -352,8 +347,7 @@ extension LayoutDRCService {
                                 shapeIDs: cumulativeShapes.map(\.id),
                                 viaIDs: componentViaIDs,
                                 pinIDs: gatePins.map(\.id),
-                                netIDs: componentNetIDs,
-                                suggestedFix: "Insert an upper-layer jumper near the gate, add an antenna diode or diffusion tie, or reduce the total metal area collected before the gate."
+                                netIDs: componentNetIDs
                             ))
                         }
                     }

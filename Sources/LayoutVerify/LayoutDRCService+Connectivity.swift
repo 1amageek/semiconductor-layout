@@ -94,8 +94,7 @@ extension LayoutDRCService {
             required: 0,
             unit: "missing-definition",
             viaIDs: [via.id],
-            netIDs: via.netID.map { [$0] } ?? [],
-            suggestedFix: "Add the via/contact definition to the technology database or replace the via with a defined stack element."
+            netIDs: via.netID.map { [$0] } ?? []
         )
     }
 

@@ -330,7 +330,7 @@ extension LayoutEditorViewModel {
     /// what was applied and what remains (with reasons). Each repair is
     /// one undo step, in application order.
     @discardableResult
-    public func fixAllViolations(budget: Int = 64) -> LayoutRepairSweep? {
+    public func fixAllViolations(budget: Int) -> LayoutRepairSweep? {
         guard let cellID = editTargetCellID else { return nil }
         do {
             let engine = LayoutRepairEngine(

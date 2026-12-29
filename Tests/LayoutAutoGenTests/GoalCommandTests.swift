@@ -93,7 +93,7 @@ struct GoalCommandTests {
 
     private static let script: [LayoutGoalCommand] = [
         .annotateNetsFromLabels,
-        .fixAllViolations,
+        .fixAllViolations(budget: 64),
         .finishAllNets,
     ]
 

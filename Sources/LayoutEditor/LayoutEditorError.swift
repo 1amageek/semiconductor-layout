@@ -3,7 +3,7 @@ import Foundation
 /// Editor-level refusals that have no LayoutCore counterpart.
 public enum LayoutEditorError: Error, Sendable {
     /// Entering in-place edit on an arrayed instance is ambiguous about
-    /// which occurrence anchors the context — explode the array first.
+    /// which occurrence anchors the context.
     case arrayedInstanceEditInPlace(UUID)
     /// The instance transform cannot be inverted (zero magnification),
     /// so pointer coordinates cannot be mapped into the child space.
@@ -30,7 +30,7 @@ extension LayoutEditorError: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .arrayedInstanceEditInPlace(let id):
-            return "Cannot edit an arrayed instance in place (explode it first): \(id)"
+            return "Cannot edit an arrayed instance in place: \(id)"
         case .degenerateInstanceTransform(let id):
             return "Instance transform is not invertible: \(id)"
         case .routingUnavailableInPlace:

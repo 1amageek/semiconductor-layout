@@ -276,17 +276,26 @@ struct LayoutRepairEngineTests {
         let tech = Self.makeTech()
 
         let engine = LayoutRepairEngine(document: document, tech: tech, cellID: cell.id)
-        let (repairs, sweep) = try engine.sweep()
+        let (repairs, sweep) = try engine.sweep(budget: 64)
 
         #expect(sweep.reachedFixedPoint)
         #expect(repairs.count >= 3, "spacing, width, and short must be repaired")
         #expect(!sweep.residuals.isEmpty, "the open must remain, with a reason")
         #expect(sweep.residuals.allSatisfy { violation, reason in
-            if case .unsupportedKind = reason {
-                return violation.kind == .disconnectedOpen
-            }
-            return false
+            reason == .unsupportedKind("no repair strategy is implemented for disconnectedOpen")
+                && violation.kind == .disconnectedOpen
         })
+
+        let limited = try engine.sweep(budget: 1)
+        #expect(limited.repairs.count == 1)
+        #expect(!limited.sweep.reachedFixedPoint)
+        #expect(limited.sweep.residuals.contains { $0.reason == .budgetExhausted })
+        #expect(limited.sweep.residuals.contains { $0.violation.kind == .disconnectedOpen })
+
+        let exact = try engine.sweep(budget: repairs.count)
+        #expect(exact.repairs.count == repairs.count)
+        #expect(exact.sweep.reachedFixedPoint)
+        #expect(exact.sweep.residuals.map(\.reason) == sweep.residuals.map(\.reason))
     }
 
     // MARK: - Editor integration
@@ -356,7 +365,7 @@ struct LayoutRepairEngineTests {
         let viewModel = LayoutEditorViewModel(document: document, tech: Self.makeTech())
         #expect(viewModel.violations.count >= 2)
 
-        let sweep = try #require(viewModel.fixAllViolations())
+        let sweep = try #require(viewModel.fixAllViolations(budget: 64))
 
         #expect(sweep.reachedFixedPoint)
         #expect(sweep.residuals.isEmpty)

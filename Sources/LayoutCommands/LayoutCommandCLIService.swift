@@ -423,7 +423,7 @@ public struct LayoutCommandCLIService: Sendable {
         } catch {
             connectivity = nil
             drcResult.diagnostics.append(LayoutDRCDiagnostic(code: "connectivity.capture_failed", severity: .error,
-                message: String(describing: error), suggestedActions: ["inspect-electrical-context", "repair-source-geometry"]))
+                message: String(describing: error)))
         }
         let violationErrorCount = drcResult.violations.count { $0.severity == .error }
         let diagnosticErrorCount = drcResult.diagnostics.count { $0.severity == .error }
@@ -460,7 +460,7 @@ public struct LayoutCommandCLIService: Sendable {
                     viaIDs: violation.viaIDs,
                     pinIDs: violation.pinIDs,
                     netIDs: violation.netIDs,
-                    suggestedFix: violation.suggestedFix, netReferences: violation.netReferences, sourcePinIndices: violation.sourcePinIndices
+                    netReferences: violation.netReferences, sourcePinIndices: violation.sourcePinIndices
                 )
             }
         return LayoutDocumentInspectionVerification(

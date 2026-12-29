@@ -33,16 +33,27 @@ public struct LayoutDRCService {
                     return LayoutDRCResult(diagnostics: [missingTargetCellDiagnostic(document: document, cellID: cellID)])
                 case .hierarchyCaptureFailed(let cause):
                     let code: String
+                    let correction: String?
                     switch cause {
-                    case .missingChildCell: code = "drc.missing_child_cell"
-                    case .hierarchyCycle: code = "drc.hierarchy_cycle"
-                    case .limitExceeded: code = "drc.hierarchy_limit_exceeded"
-                    case .cancelled: code = "drc.cancelled"
-                    default: code = "drc.geometry_operation_failed"
+                    case .missingChildCell:
+                        code = "drc.missing_child_cell"
+                        correction = "define_referenced_child_cell"
+                    case .hierarchyCycle:
+                        code = "drc.hierarchy_cycle"
+                        correction = "correct_cyclic_instance_reference"
+                    case .limitExceeded(let resource):
+                        code = "drc.hierarchy_limit_exceeded"
+                        correction = hierarchyLimitControl(for: resource)
+                    case .cancelled:
+                        code = "drc.cancelled"
+                        correction = nil
+                    default:
+                        code = "drc.geometry_operation_failed"
+                        correction = nil
                     }
                     return LayoutDRCResult(diagnostics: [LayoutDRCDiagnostic(
                         code: code, severity: .error, message: String(describing: cause),
-                        suggestedActions: ["inspect_layout_hierarchy", "inspect_capture_limits"])])
+                        suggestedActions: correction.map { [$0] } ?? [])])
                 case .unsupportedDerivedGeometry(let diagnostics), .unsupportedExactGeometry(let diagnostics):
                     return LayoutDRCResult(diagnostics: diagnostics)
                 case .geometryOperationFailed:
@@ -53,9 +64,7 @@ public struct LayoutDRCService {
                    case .decompositionFailed(.unsupportedNonManhattanGeometry) = error {
                     return LayoutDRCResult(diagnostics: [LayoutDRCDiagnostic(
                         code: "drc.unsupported_exact_geometry", severity: .error,
-                        message: "Exact-only DRC cannot evaluate non-rectilinear polygon geometry: \(error)",
-                        suggestedActions: ["convert_geometry_to_exact_supported_polygon",
-                            "run_with_an_exact_geometry_kernel", "inspect_shape_geometry"])])
+                        message: "Exact-only DRC cannot evaluate non-rectilinear polygon geometry: \(error)")])
                 }
                 return LayoutDRCResult(diagnostics: [geometryOperationDiagnostic(error)])
             } catch {
@@ -202,8 +211,7 @@ public struct LayoutDRCService {
             }) {
                 diagnostics.append(LayoutDRCDiagnostic(
                     code: "drc.unsupported_exact_geometry", severity: .error,
-                    message: "Via \(via.id.uuidString) has nonrectilinear geometry unsupported by the exact-only kernel.",
-                    suggestedActions: ["inspect_via_geometry", "run_with_an_exact_geometry_kernel"]
+                    message: "Via \(via.id.uuidString) has nonrectilinear geometry unsupported by the exact-only kernel."
                 ))
             }
         }
@@ -214,12 +222,7 @@ public struct LayoutDRCService {
         LayoutDRCDiagnostic(
             code: "drc.unsupported_exact_geometry",
             severity: .error,
-            message: "Shape \(shape.id.uuidString) on \(shape.layer.name) cannot be evaluated in exact-only mode: \(reason).",
-            suggestedActions: [
-                "convert_geometry_to_exact_supported_polygon",
-                "run_with_an_exact_geometry_kernel",
-                "inspect_shape_geometry"
-            ]
+            message: "Shape \(shape.id.uuidString) on \(shape.layer.name) cannot be evaluated in exact-only mode: \(reason)."
         )
     }
 
@@ -315,24 +318,25 @@ public struct LayoutDRCService {
             severity: .error,
             message: "DRC target cell could not be resolved.",
             cellID: target,
-            suggestedActions: [
-                "inspect_document_cells",
-                "set_valid_top_cell",
-                "pass_existing_cell_id"
-            ]
+            suggestedActions: [cellID == nil ? "set_valid_top_cell" : "pass_existing_cell_id"]
         )
+    }
+
+    /// Names the capture limit that refused the hierarchy, without selecting a value.
+    private func hierarchyLimitControl(for resource: LayoutHierarchyCaptureError.Resource) -> String {
+        switch resource {
+        case .occurrences: "limits.hierarchy.maximumOccurrences"
+        case .objects: "limits.hierarchy.maximumObjects"
+        case .geometryPoints: "limits.hierarchy.maximumGeometryPoints"
+        case .depth: "limits.hierarchy.maximumDepth"
+        }
     }
 
     func geometryOperationDiagnostic(_ error: any Error) -> LayoutDRCDiagnostic {
         LayoutDRCDiagnostic(
             code: "drc.geometry_operation_failed",
             severity: .error,
-            message: "Exact DRC geometry operation failed: \(error)",
-            suggestedActions: [
-                "inspect_geometry_validity",
-                "inspect_database_unit_scale",
-                "rerun_exact_geometry_validation"
-            ]
+            message: "Exact DRC geometry operation failed: \(error)"
         )
     }
 
@@ -349,8 +353,7 @@ public struct LayoutDRCService {
                 message: "Layer \(layer.name) has geometry but no DRC rule set.",
                 layer: layer,
                 region: overallBoundingBox(shapes: layerShapes) ?? .zero,
-                shapeIDs: layerShapes.map(\.id),
-                suggestedFix: "Add a layer rule set for this layer or remove geometry from unchecked layers."
+                shapeIDs: layerShapes.map(\.id)
             )
         }
     }
@@ -372,8 +375,7 @@ public struct LayoutDRCService {
                     required: 0,
                     unit: "shape",
                     shapeIDs: [shape.id],
-                    netIDs: shape.netID.map { [$0] } ?? [],
-                    suggestedFix: "Remove or repair the source geometry that produced this forbidden marker."
+                    netIDs: shape.netID.map { [$0] } ?? []
                 )
             }
         }
@@ -412,8 +414,7 @@ public struct LayoutDRCService {
                         required: rules.minWidth,
                         unit: "um",
                         shapeIDs: contributors.map(\.id),
-                        netIDs: uniqueNetIDs(of: contributors),
-                        suggestedFix: "Increase geometry width or update the layer rule if the process allows the measured width."
+                        netIDs: uniqueNetIDs(of: contributors)
                     ))
                 }
             }
@@ -438,8 +439,7 @@ public struct LayoutDRCService {
                         required: rules.minArea,
                         unit: "um2",
                         shapeIDs: contributors.map(\.id),
-                        netIDs: uniqueNetIDs(of: contributors),
-                        suggestedFix: "Increase the shape area or merge it with connected same-net geometry."
+                        netIDs: uniqueNetIDs(of: contributors)
                     ))
                 }
             }
@@ -461,8 +461,7 @@ public struct LayoutDRCService {
                         required: minEnclosedArea,
                         unit: "um2",
                         shapeIDs: contributors.map(\.id),
-                        netIDs: uniqueNetIDs(of: contributors),
-                        suggestedFix: "Enlarge the enclosed opening or close it completely."
+                        netIDs: uniqueNetIDs(of: contributors)
                     ))
                 }
             }
@@ -491,8 +490,7 @@ public struct LayoutDRCService {
                 layer: shape.layer,
                 region: LayoutGeometryAnalysis.boundingBox(for: shape.geometry),
                 shapeIDs: [shape.id],
-                netIDs: shape.netID.map { [$0] } ?? [],
-                suggestedFix: "Replace this geometry with one or more axis-aligned rectangles on the same layer."
+                netIDs: shape.netID.map { [$0] } ?? []
             ))
         }
         return violations
@@ -537,8 +535,7 @@ public struct LayoutDRCService {
             required: step,
             unit: "degree",
             shapeIDs: [shape.id],
-            netIDs: shape.netID.map { [$0] } ?? [],
-            suggestedFix: "Adjust the geometry edge to the allowed angle grid for this layer."
+            netIDs: shape.netID.map { [$0] } ?? []
         )
     }
 
@@ -663,8 +660,7 @@ public struct LayoutDRCService {
                         required: rules.minSpacing,
                         unit: "um",
                         shapeIDs: contributors.map(\.id),
-                        netIDs: uniqueNetIDs(of: contributors),
-                        suggestedFix: "Move same-layer geometry apart or merge it so the shapes touch; net assignment does not waive spacing."
+                        netIDs: uniqueNetIDs(of: contributors)
                     ))
                 }
             }
@@ -690,8 +686,7 @@ public struct LayoutDRCService {
                         required: minNotch,
                         unit: "um",
                         shapeIDs: contributors.map(\.id),
-                        netIDs: uniqueNetIDs(of: contributors),
-                        suggestedFix: "Widen the notch opening or fill it completely."
+                        netIDs: uniqueNetIDs(of: contributors)
                     ))
                 }
             }
@@ -720,8 +715,7 @@ public struct LayoutDRCService {
                             required: wideSpacing,
                             unit: "um",
                             shapeIDs: contributors.map(\.id),
-                            netIDs: uniqueNetIDs(of: contributors),
-                            suggestedFix: "Increase clearance around wide metal or narrow the wide feature."
+                            netIDs: uniqueNetIDs(of: contributors)
                         ))
                     }
                 }
@@ -770,8 +764,7 @@ public struct LayoutDRCService {
                     required: rule.minSpacing,
                     unit: "um",
                     shapeIDs: contributors.map(\.id),
-                    netIDs: uniqueNetIDs(of: contributors),
-                    suggestedFix: "Increase clearance between \(rule.primaryLayer.name) and \(rule.secondaryLayer.name) geometry."
+                    netIDs: uniqueNetIDs(of: contributors)
                 ))
             }
         }
@@ -853,8 +846,7 @@ public struct LayoutDRCService {
             measured: density,
             required: density < rules.minDensity ? rules.minDensity : rules.maxDensity,
             unit: "ratio",
-            shapeIDs: layerShapes.map(\.id),
-            suggestedFix: density < rules.minDensity ? "Add fill or enlarge layer coverage in the checked window." : "Remove excess fill or reduce layer coverage in the checked window."
+            shapeIDs: layerShapes.map(\.id)
         )
     }
 

@@ -4,6 +4,7 @@ public struct LayoutCommandFailureOutput: Codable, Sendable, Equatable {
     public let errorCode: String
     public let reason: String
     public let message: String
+    /// Corrections of input that violates its own contract; empty for every other failure.
     public let suggestedActions: [String]
 
     public init(

@@ -3,6 +3,8 @@ import LayoutCore
 import LayoutVerify
 
 public struct LayoutFinishNetReport: Codable, Sendable, Equatable {
+    /// Report format version; reports without this field are version 1.
+    public let schemaVersion: Int
     public let commandIndex: Int
     public let command: FinishNetCommand
     public let status: String
@@ -19,6 +21,7 @@ public struct LayoutFinishNetReport: Codable, Sendable, Equatable {
     public let verificationStatus: String?
 
     public init(
+        schemaVersion: Int = 2,
         commandIndex: Int,
         command: FinishNetCommand,
         status: String,
@@ -34,6 +37,7 @@ public struct LayoutFinishNetReport: Codable, Sendable, Equatable {
         shortsAfter: Int? = nil,
         verificationStatus: String? = nil
     ) {
+        self.schemaVersion = schemaVersion
         self.commandIndex = commandIndex
         self.command = command
         self.status = status

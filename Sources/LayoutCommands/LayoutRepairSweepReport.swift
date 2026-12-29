@@ -48,6 +48,8 @@ public struct LayoutRepairSweepReport: Codable, Sendable, Equatable {
                 return "child_geometry"
             case .missingContext:
                 return "missing_context"
+            case .budgetExhausted:
+                return "budget_exhausted"
             }
         }
 
@@ -63,6 +65,8 @@ public struct LayoutRepairSweepReport: Codable, Sendable, Equatable {
                 return "The violation references child or otherwise non-editable geometry."
             case .missingContext(let message):
                 return message
+            case .budgetExhausted:
+                return "The requested repair budget ran out before this repairable violation was handled."
             }
         }
     }
@@ -80,7 +84,7 @@ public struct LayoutRepairSweepReport: Codable, Sendable, Equatable {
     public let residuals: [Residual]
 
     public init(
-        schemaVersion: Int = 1,
+        schemaVersion: Int = 2,
         commandIndex: Int,
         cellID: UUID,
         technologyPath: String,

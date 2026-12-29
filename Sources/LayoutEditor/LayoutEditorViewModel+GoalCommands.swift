@@ -13,8 +13,8 @@ extension LayoutEditorViewModel {
 
         let succeeded: Bool
         switch command {
-        case .fixAllViolations:
-            let sweep = fixAllViolations()
+        case .fixAllViolations(let budget):
+            let sweep = fixAllViolations(budget: budget)
             succeeded = sweep?.reachedFixedPoint ?? false
         case .finishNet(let netID):
             succeeded = finishNet(netID)

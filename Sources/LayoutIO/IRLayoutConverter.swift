@@ -1000,8 +1000,7 @@ public struct IRLayoutConverter: Sendable {
                     throw LayoutIOError.conversionFailed(
                         "Instance '\(instance.name)' in cell '\(cell.name)' repeats "
                             + "\(repetition.columns)x\(repetition.rows); GDSII AREF "
-                            + "supports at most \(Int16.max) columns/rows. "
-                            + "Explode the array before exporting."
+                            + "supports at most \(Int16.max) columns/rows."
                     )
                 }
                 let colEnd = try micronToDBU(
@@ -1412,7 +1411,7 @@ public struct IRLayoutConverter: Sendable {
         func value(_ coordinate: Double) throws {
             let raw = coordinate * dbu
             guard raw.isFinite, abs(raw - raw.rounded()) <= 4 * raw.ulp else {
-                throw LayoutIOError.conversionFailed("Exact standard output requires coordinates on the database grid; select nearest quantization explicitly to round")
+                throw LayoutIOError.conversionFailed("Exact standard output requires coordinates on the database grid")
             }
             _ = try checkedDBUValue(raw, context: "exact standard output")
         }
