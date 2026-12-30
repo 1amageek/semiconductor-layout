@@ -189,6 +189,29 @@ struct DocumentRoundTripTests {
         #expect(after.contacts == before.contacts)
     }
 
+    /// Routers add rectangles beside a wire to meet the minimum area.
+    @Test func rectangleOfARegularWireKeepsItsNetAndGeometry() throws {
+        let source = Self.routedDEF.replacingOccurrences(of: "( 900 200 ) VIA1", with: "( 900 200 ) VIA1 NEW metal1 ( 500 200 ) RECT ( -40 -120 60 80 )")
+        try #require(source != Self.routedDEF)
+        let converter = MaskDataFormatConverter(tech: LayoutTechDatabase.standard())
+        let imported = try converter.importFromData(Data(source.utf8), format: .def)
+        func patch(_ document: LayoutDocument) throws -> LayoutShape {
+            let top = try #require(document.topCellID.flatMap { document.cell(withID: $0) })
+            let shape = try #require(top.shapes.first {
+                if case .path = $0.geometry { return false }
+                return $0.properties["def.route.netName"] == "clk" && $0.layer == Self.m1
+            })
+            #expect(shape.netID == top.nets.first { $0.name == "clk" }?.id)
+            return shape
+        }
+        let first = try patch(imported), box = LayoutGeometryAnalysis.boundingBox(for: first.geometry)
+        #expect(abs(box.minX - 0.46) < 1e-9 && abs(box.minY - 0.08) < 1e-9 && abs(box.maxX - 0.56) < 1e-9 && abs(box.maxY - 0.28) < 1e-9)
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("def-rectangle-\(UUID().uuidString).def")
+        defer { Self.removeTemporaryDirectory(file) }
+        try converter.exportDocument(imported, to: file, format: .def)
+        #expect(try patch(converter.importDocument(from: file, format: .def)).geometry == first.geometry)
+    }
+
     @Test func defUnknownRouteViaFailsImport() throws {
         let tech = LayoutTechDatabase.standard()
         let directory = FileManager.default.temporaryDirectory
