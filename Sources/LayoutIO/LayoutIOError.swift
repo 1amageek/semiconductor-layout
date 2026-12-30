@@ -14,6 +14,7 @@ public enum LayoutIOError: Error, Sendable {
     case unsupportedSourcePin(String)
     case unsupportedTechnologyAntenna(layer: String)
     case unsupportedTechnologyEnclosure(layer: String)
+    case unsupportedTechnologyCutRule(layer: String)
 }
 
 extension LayoutIOError: LocalizedError {
@@ -34,6 +35,8 @@ extension LayoutIOError: LocalizedError {
             return "Retained antenna statements on technology layer '\(layer)' cannot be represented by the layout antenna model."
         case .unsupportedTechnologyEnclosure(let layer):
             return "Retained enclosure declarations on technology layer '\(layer)' cannot be represented by the layout enclosure model."
+        case .unsupportedTechnologyCutRule(let layer):
+            return "Cut rules on technology layer '\(layer)' that depend on nearby cuts or wide metal cannot be represented by the layout model."
         }
     }
 }

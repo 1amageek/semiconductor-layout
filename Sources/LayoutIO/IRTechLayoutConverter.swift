@@ -24,6 +24,12 @@ public struct IRTechLayoutConverter: Sendable {
         for layer in lib.layers where !layer.enclosures.isEmpty {
             throw LayoutIOError.unsupportedTechnologyEnclosure(layer: layer.name)
         }
+        // FIXME(INCOMPLETE_IMPLEMENTATION): LayoutTech cannot represent cut rules that depend on nearby cuts or wide metal.
+        // TechFormatConverter.loadTech reaches this boundary before constructing the DRC technology model.
+        // Admission requires evaluation of the cut count, the counting distance and the width condition of each rule.
+        for layer in lib.layers where !layer.adjacentCutSpacings.isEmpty || !layer.minimumCuts.isEmpty {
+            throw LayoutIOError.unsupportedTechnologyCutRule(layer: layer.name)
+        }
         let scale = try DatabaseUnitScale(databaseUnitsPerMicrometer: lib.dbuPerMicron)
         let layers = lib.layers.map { convertLayer($0) }
         let vias = lib.vias.compactMap { convertVia($0) }

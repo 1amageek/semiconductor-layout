@@ -200,7 +200,8 @@ public struct LayoutCommandFailureRenderer: Sendable {
              .unsupportedStandardCellMask,
              .unsupportedSourcePin,
              .unsupportedTechnologyAntenna,
-             .unsupportedTechnologyEnclosure:
+             .unsupportedTechnologyEnclosure,
+             .unsupportedTechnologyCutRule:
             return nil
         }
     }

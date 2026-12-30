@@ -61,6 +61,13 @@ LEF / JSON layer enclosures -> capability admission -> typed refusal
 explicit legacy outer/inner rules + empty layer arrays -> existing scalar model
 ```
 
+Retained `adjacentCutSpacings` and `minimumCuts` are refused in the same scan with
+`LayoutIOError.unsupportedTechnologyCutRule(layer:)`. The scalar cut spacing and the
+legacy minimum-cut rules cannot state the number of nearby cuts, the distance within
+which cuts count together, or the side of the metal. A `preferredEnclosures`
+declaration is a recommendation of the source and not a legality rule, so it does not
+change admission.
+
 Standard custom paths require both signed begin/end extension fields. They map
 to canonical explicit micrometer distances and export as custom path records;
 missing fields, nonfinite values and off-grid/overflow export fail before output.

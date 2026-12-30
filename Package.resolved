@@ -1,5 +1,5 @@
 {
-  "originHash" : "b5e63baca6abf2c81c47fa5679e0882a206ad3a9fb68ac91ed3973c9f3dd2175",
+  "originHash" : "54adee62d521d14ec170239ce35cb640eab2bbe587234dafc3d9e81d9a094c30",
   "pins" : [
     {
       "identity" : "circuitefoundation",
@@ -41,7 +41,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/1amageek/swift-mask-data.git",
       "state" : {
-        "revision" : "236d749f66a37c0ddecf28a0fcacbe2728c8e6c4"
+        "revision" : "03df8517ac73eaa1fb1f39e76574eb4de455bd6f"
       }
     }
   ],
